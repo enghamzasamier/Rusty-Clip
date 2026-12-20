@@ -28,8 +28,8 @@ const STUDIO_W: f64 = 1220.0;
 const STUDIO_H: f64 = 780.0;
 const STUDIO_MIN_W: f64 = 940.0;
 const STUDIO_MIN_H: f64 = 600.0;
-const POPUP_W: f64 = 396.0;
-const POPUP_H: f64 = 516.0;
+const POPUP_W: f64 = 740.0;
+const POPUP_H: f64 = 472.0;
 const TOAST_W: f64 = 332.0;
 const TOAST_H: f64 = 74.0;
 
@@ -146,7 +146,7 @@ fn clamp_work_area(win: &Window, hint_x: i32, hint_y: i32) -> (i32, i32, i32, i3
     (0, 0, 1920, 1032, 1.0)
 }
 
-fn position_popup(app: &SharedApp, popup: &Window, h_logical: f64) {
+fn position_popup(app: &SharedApp, popup: &Window, w_logical: f64, h_logical: f64) {
     let anchor_mode = app
         .config
         .lock()
@@ -157,7 +157,7 @@ fn position_popup(app: &SharedApp, popup: &Window, h_logical: f64) {
     let has_anchor = anchor.from_caret || anchor.x != 0 || anchor.y != 0;
     if anchor_mode == AnchorMode::Cursor && has_anchor {
         let (wl, wt, wr, wb, scale) = clamp_work_area(popup, anchor.x, anchor.y);
-        let pw = (POPUP_W * scale).round() as i32;
+        let pw = (w_logical * scale).round() as i32;
         let ph = (h_logical * scale).round() as i32;
         let margin = (10.0 * scale).round() as i32;
         let offset = (8.0 * scale).round() as i32;
@@ -183,7 +183,7 @@ fn position_popup(app: &SharedApp, popup: &Window, h_logical: f64) {
     }
 
     let (wl, wt, wr, wb, scale) = clamp_work_area(popup, 0, 0);
-    let pw = (POPUP_W * scale).round() as i32;
+    let pw = (w_logical * scale).round() as i32;
     let ph = (h_logical * scale).round() as i32;
     let margin = (14.0 * scale).round() as i32;
     let x = (wr - pw - margin).max(wl + margin);
@@ -191,7 +191,12 @@ fn position_popup(app: &SharedApp, popup: &Window, h_logical: f64) {
     popup.set_outer_position(PhysicalPosition::new(x, y));
 }
 
-fn position_toast(toast: &Window, popup: &Window, popup_h_logical: f64) {
+fn position_toast(
+    toast: &Window,
+    popup: &Window,
+    popup_w_logical: f64,
+    popup_h_logical: f64,
+) {
     let (wl, wt, wr, wb, scale) = clamp_work_area(toast, 0, 0);
     let tw = (TOAST_W * scale).round() as i32;
     let th = (TOAST_H * scale).round() as i32;
@@ -203,7 +208,7 @@ fn position_toast(toast: &Window, popup: &Window, popup_h_logical: f64) {
     if popup.is_visible()
         && let Ok(ppos) = popup.outer_position()
     {
-        let pw = (POPUP_W * scale).round() as i32;
+        let pw = (popup_w_logical * scale).round() as i32;
         let ph = (popup_h_logical * scale).round() as i32;
         let horiz_overlap = x < ppos.x + pw + margin && x + tw + margin > ppos.x;
         let vert_overlap = y < ppos.y + ph + margin && y + th + margin > ppos.y;
@@ -218,13 +223,14 @@ fn position_toast(toast: &Window, popup: &Window, popup_h_logical: f64) {
 fn show_toast(
     toast: &Window,
     popup: &Window,
+    popup_w_logical: f64,
     popup_h_logical: f64,
     duration_ms: u64,
     toast_hide_at: &mut Option<Instant>,
     toast_remaining: &mut Option<Duration>,
     toast_hovered: bool,
 ) {
-    position_toast(toast, popup, popup_h_logical);
+    position_toast(toast, popup, popup_w_logical, popup_h_logical);
     toast.set_visible(true);
     toast.set_always_on_top(true);
     // Deliberately never call set_focus() on toast so typing & active windows stay undisturbed.
@@ -261,12 +267,13 @@ fn open_popup_picker(
     app: &SharedApp,
     popup: &Window,
     popup_webview: &WebView,
+    popup_cur_w: f64,
     popup_cur_h: f64,
     popup_shown_at: &mut Option<Instant>,
     popup_was_focused: &mut bool,
 ) {
     app.capture_target_context();
-    position_popup(app, popup, popup_cur_h);
+    position_popup(app, popup, popup_cur_w, popup_cur_h);
     app.popup_open_seq.fetch_add(1, Ordering::SeqCst);
     *popup_was_focused = false;
     popup.set_visible(true);
@@ -368,7 +375,7 @@ fn main() {
         .with_inner_size(LogicalSize::new(POPUP_W, POPUP_H))
         .build(&event_loop)
         .expect("build popup window");
-    position_popup(&app, &popup, POPUP_H);
+    position_popup(&app, &popup, POPUP_W, POPUP_H);
 
     let toast = WindowBuilder::new()
         .with_title("Rusty Clips Toast")
@@ -380,7 +387,7 @@ fn main() {
         .with_inner_size(LogicalSize::new(TOAST_W, TOAST_H))
         .build(&event_loop)
         .expect("build toast window");
-    position_toast(&toast, &popup, POPUP_H);
+    position_toast(&toast, &popup, POPUP_W, POPUP_H);
 
     app.set_own_hwnds(vec![studio.hwnd(), popup.hwnd(), toast.hwnd()]);
 
@@ -412,6 +419,7 @@ fn main() {
     let mut popup_shown_at: Option<Instant> = None;
     let mut popup_hidden_at: Option<Instant> = None;
     let mut popup_was_focused = false;
+    let mut popup_cur_w = POPUP_W;
     let mut popup_cur_h = POPUP_H;
     let mut toast_hide_at: Option<Instant> = None;
     let mut toast_remaining: Option<Duration> = None;
@@ -438,6 +446,7 @@ fn main() {
                         &app,
                         &popup,
                         &popup_webview,
+                        popup_cur_w,
                         popup_cur_h,
                         &mut popup_shown_at,
                         &mut popup_was_focused,
@@ -496,6 +505,7 @@ fn main() {
                             &app,
                             &popup,
                             &popup_webview,
+                            popup_cur_w,
                             popup_cur_h,
                             &mut popup_shown_at,
                             &mut popup_was_focused,
@@ -507,6 +517,7 @@ fn main() {
                         &app,
                         &popup,
                         &popup_webview,
+                        popup_cur_w,
                         popup_cur_h,
                         &mut popup_shown_at,
                         &mut popup_was_focused,
@@ -524,16 +535,33 @@ fn main() {
                             .map(|m| m.scale_factor())
                             .unwrap_or(1.0);
                         popup.set_inner_size(PhysicalSize::new(
-                            (POPUP_W * scale).round() as u32,
+                            (popup_cur_w * scale).round() as u32,
                             (h * scale).round() as u32,
                         ));
-                        position_popup(&app, &popup, h);
+                        position_popup(&app, &popup, popup_cur_w, h);
+                    }
+                }
+                WinAction::SetPopupSize(w, h) => {
+                    if (w - popup_cur_w).abs() > 2.0 || (h - popup_cur_h).abs() > 2.0 {
+                        popup_cur_w = w;
+                        popup_cur_h = h;
+                        let scale = popup
+                            .current_monitor()
+                            .or_else(|| popup.primary_monitor())
+                            .map(|m| m.scale_factor())
+                            .unwrap_or(1.0);
+                        popup.set_inner_size(PhysicalSize::new(
+                            (w * scale).round() as u32,
+                            (h * scale).round() as u32,
+                        ));
+                        position_popup(&app, &popup, w, h);
                     }
                 }
                 WinAction::ShowToast(dur_ms) => {
                     show_toast(
                         &toast,
                         &popup,
+                        popup_cur_w,
                         popup_cur_h,
                         dur_ms,
                         &mut toast_hide_at,
@@ -642,6 +670,7 @@ fn main() {
                         &app,
                         &popup,
                         &popup_webview,
+                        popup_cur_w,
                         popup_cur_h,
                         &mut popup_shown_at,
                         &mut popup_was_focused,
@@ -654,6 +683,7 @@ fn main() {
                         &app,
                         &popup,
                         &popup_webview,
+                        popup_cur_w,
                         popup_cur_h,
                         &mut popup_shown_at,
                         &mut popup_was_focused,

@@ -34,6 +34,7 @@ pub enum WinAction {
     ShowPopup,
     HidePopup,
     SetPopupHeight(f64),
+    SetPopupSize(f64, f64),
     ShowToast(u64),
     HideToast,
     ToastHover(bool),
@@ -1010,6 +1011,11 @@ fn handle_request(app: Arc<SharedApp>, mut req: Request) {
                 .get("h")
                 .and_then(|v| v.as_f64())
                 .map(|h| WinAction::SetPopupHeight(h.clamp(340.0, 620.0))),
+            "popup_size" => {
+                let w = body.get("w").and_then(|v| v.as_f64()).unwrap_or(740.0);
+                let h = body.get("h").and_then(|v| v.as_f64()).unwrap_or(472.0);
+                Some(WinAction::SetPopupSize(w.clamp(360.0, 960.0), h.clamp(360.0, 640.0)))
+            }
             "toast_hide" => Some(WinAction::HideToast),
             "toast_hover" => Some(WinAction::ToastHover(
                 body.get("hovered").and_then(|v| v.as_bool()).unwrap_or(false),

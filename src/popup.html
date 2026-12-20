@@ -8,12 +8,13 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #0d0e12;
-    --surface: #14151b;
-    --card: #15161d;
-    --card-hover: #1a1b24;
-    --border: rgba(255, 255, 255, 0.085);
-    --border-soft: rgba(255, 255, 255, 0.05);
+    --bg: #0c0d11;
+    --panel-left: #0f1015;
+    --panel-right: #0b0c10;
+    --surface: #15161e;
+    --card-hover: #1b1c26;
+    --border: rgba(255, 255, 255, 0.09);
+    --border-soft: rgba(255, 255, 255, 0.055);
     --text: #f3f4f6;
     --text-2: #d1d5db;
     --muted: #8e92a2;
@@ -22,10 +23,9 @@
     --orange: #ff6b22;
     --orange-hi: #ff8a4c;
     --orange-soft: rgba(255, 107, 34, 0.14);
-    --orange-border: rgba(255, 107, 34, 0.65);
+    --orange-border: rgba(255, 107, 34, 0.60);
 
     --danger: #f04a4a;
-    --warn: #e5a344;
 
     --font-ui: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', 'Segoe UI', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
@@ -39,8 +39,8 @@
     -webkit-font-smoothing: antialiased; user-select: none;
   }
   input, button { font-family: inherit; }
-  input { user-select: text; }
-  .num, .kbd, .c-meta, .c-code { font-variant-numeric: tabular-nums; }
+  input, .pv-text, .pv-code, .info-val { user-select: text; }
+  .num, .kbd, .info-val, .pv-code { font-variant-numeric: tabular-nums; }
 
   @keyframes shellIn {
     from { opacity: 0; transform: translateY(4px) scale(0.99); }
@@ -51,60 +51,49 @@
     to { opacity: 1; transform: translateY(0) scale(1); }
   }
 
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.13); border-radius: 99px; }
+
   .shell {
     height: 100%; display: flex; flex-direction: column;
     border-radius: 14px; overflow: hidden;
     border: 1px solid rgba(255, 255, 255, 0.11);
     background:
-      radial-gradient(ellipse 320px 90px at 14% 0%, rgba(255, 107, 34, 0.08), transparent 72%),
+      radial-gradient(ellipse 360px 90px at 14% 0%, rgba(255, 107, 34, 0.08), transparent 72%),
       var(--bg);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
     animation: shellIn 0.14s cubic-bezier(.16, 1, .3, 1);
   }
 
-  /* ── Header (Screenshot 2: Orange squircle + Clipboard + Pin | Close) ── */
+  /* ── Top Header + Search Bar ── */
   .head {
-    flex-shrink: 0; height: 42px; padding: 0 10px 0 12px;
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    flex-shrink: 0; height: 40px; padding: 0 10px 0 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    border-bottom: 1px solid var(--border-soft);
+    background: rgba(15, 16, 22, 0.92);
   }
-  .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .brand { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
   .brand-mark {
-    width: 22px; height: 22px; border-radius: 6px; flex-shrink: 0;
+    width: 21px; height: 21px; border-radius: 6px; flex-shrink: 0;
     background: linear-gradient(180deg, #ff7e38 0%, #ed5411 100%);
-    color: #0d0e12; display: grid; place-items: center;
-    box-shadow: 0 2px 10px rgba(255, 107, 34, 0.30);
+    color: #0c0d11; display: grid; place-items: center;
+    box-shadow: 0 2px 10px rgba(255, 107, 34, 0.28);
   }
-  .brand-name {
-    font-size: 13.5px; font-weight: 700; letter-spacing: -0.02em; color: #fff;
-  }
+  .brand-name { font-size: 13px; font-weight: 700; letter-spacing: -0.02em; color: #fff; }
   .status-chip {
-    display: inline-flex; align-items: center; gap: 4px;
+    display: inline-flex; align-items: center;
     padding: 1.5px 6px; border-radius: 99px;
-    font-family: var(--font-mono); font-size: 8.8px; font-weight: 700;
+    font-family: var(--font-mono); font-size: 8.6px; font-weight: 700;
     border: 1px solid var(--border); background: var(--surface); color: var(--muted);
   }
   .status-chip.paused { color: #f6cc84; border-color: rgba(229, 163, 68, 0.42); background: rgba(229, 163, 68, 0.12); }
   .status-chip.queue { color: #ffb98a; border-color: rgba(255, 107, 34, 0.45); background: var(--orange-soft); cursor: pointer; }
 
-  .head-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
-  .head-btn {
-    width: 26px; height: 26px; border-radius: 6px; border: 1px solid transparent;
-    background: transparent; color: var(--muted); display: grid; place-items: center;
-    cursor: pointer; transition: all 0.11s;
-  }
-  .head-btn:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
-  .head-btn.pinned { color: var(--orange-hi); background: var(--orange-soft); border-color: rgba(255, 107, 34, 0.4); }
-  .head-sep { width: 1px; height: 14px; background: var(--border); margin: 0 2px; }
-
-  /* ── Search + Pills ── */
-  .controls {
-    flex-shrink: 0; padding: 2px 12px 8px;
-    display: flex; flex-direction: column; gap: 8px;
-  }
   .search-box {
-    height: 34px; padding: 0 8px 0 10px; border-radius: 8px;
+    flex: 1; max-width: 380px; height: 28px; padding: 0 7px 0 9px; border-radius: 7px;
     background: var(--surface); border: 1px solid var(--border);
-    display: flex; align-items: center; gap: 8px;
+    display: flex; align-items: center; gap: 7px;
     transition: border-color 0.12s, box-shadow 0.12s;
   }
   .search-box:focus-within {
@@ -114,241 +103,319 @@
   .search-ico { color: var(--muted); flex-shrink: 0; }
   .search-box input {
     flex: 1; min-width: 0; background: transparent; border: none; outline: none;
-    color: var(--text); font-size: 12px; font-weight: 500;
+    color: var(--text); font-size: 11.8px; font-weight: 500;
   }
   .search-box input::placeholder { color: var(--dim); }
   .search-clear {
-    width: 18px; height: 18px; border-radius: 5px; border: none;
+    width: 16px; height: 16px; border-radius: 4px; border: none;
     background: rgba(255, 255, 255, 0.06); color: var(--muted);
     display: none; place-items: center; cursor: pointer; flex-shrink: 0;
   }
   .search-clear.show { display: grid; }
   .search-clear:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
   .ctrlf-kbd {
-    font-family: var(--font-ui); font-size: 10px; font-weight: 600;
-    color: var(--muted); background: #1d1e27; border: 1px solid var(--border);
-    padding: 2px 6px; border-radius: 5px; flex-shrink: 0; cursor: pointer;
+    font-size: 9.5px; font-weight: 600; color: var(--muted);
+    background: #1d1e27; border: 1px solid var(--border);
+    padding: 1.5px 5.5px; border-radius: 4px; flex-shrink: 0; cursor: pointer;
   }
 
-  .filter-strip {
+  .head-right { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+  .head-btn {
+    width: 25px; height: 25px; border-radius: 6px; border: 1px solid transparent;
+    background: transparent; color: var(--muted); display: grid; place-items: center;
+    cursor: pointer; transition: all 0.11s;
+  }
+  .head-btn:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
+  .head-btn.active { color: var(--orange-hi); background: var(--orange-soft); border-color: rgba(255, 107, 34, 0.38); }
+  .head-sep { width: 1px; height: 14px; background: var(--border); margin: 0 2px; }
+
+  /* ── Slim Filter Bar ── */
+  .filter-bar {
+    flex-shrink: 0; padding: 6px 12px;
+    border-bottom: 1px solid var(--border-soft);
+    background: rgba(13, 14, 19, 0.72);
     display: flex; align-items: center; gap: 4px;
     overflow-x: auto; scrollbar-width: none;
   }
-  .filter-strip::-webkit-scrollbar { display: none; }
+  .filter-bar::-webkit-scrollbar { display: none; }
   .f-pill {
-    height: 23px; padding: 0 9px; border-radius: 6px;
+    height: 22px; padding: 0 9px; border-radius: 6px;
     border: 1px solid var(--border-soft); background: var(--surface);
-    color: var(--muted); font-size: 10.6px; font-weight: 600;
+    color: var(--muted); font-size: 10.5px; font-weight: 600;
     cursor: pointer; white-space: nowrap; flex-shrink: 0;
     transition: all 0.11s;
   }
   .f-pill:hover { color: #fff; background: var(--card-hover); border-color: var(--border); }
   .f-pill.active {
     background: var(--orange); border-color: var(--orange); color: #fff;
-    box-shadow: 0 2px 10px rgba(255, 107, 34, 0.28);
+    box-shadow: 0 2px 10px rgba(255, 107, 34, 0.25);
   }
 
-  /* ── Cards Feed ── */
-  .list-wrap {
-    flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden;
-    padding: 2px 10px 8px 12px;
-    display: flex; flex-direction: column; gap: 6px;
+  /* ── Split Main Area (Left Board + Right Preview Panel) ── */
+  .split-body {
+    flex: 1 1 auto; min-height: 0;
+    display: grid; grid-template-columns: 318px 1fr;
   }
-  .list-wrap::-webkit-scrollbar { width: 4px; }
-  .list-wrap::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 99px; }
+  .split-body.list-only { grid-template-columns: 1fr; }
+  .split-body.list-only .preview-pane { display: none; }
 
-  .clip-card {
-    border-radius: 10px;
+  /* Left Board */
+  .list-pane {
+    min-width: 0; min-height: 0;
+    background: var(--panel-left);
+    border-right: 1px solid var(--border-soft);
+    overflow-y: auto; overflow-x: hidden;
+    padding: 6px 8px 10px;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .list-group-hdr {
+    padding: 7px 7px 3px;
+    font-size: 10.2px; font-weight: 700; color: var(--dim);
+    letter-spacing: 0.02em;
+  }
+  .list-group-hdr:first-child { padding-top: 2px; }
+
+  .row-card {
+    border-radius: 8px; padding: 6.5px 7px;
     border: 1px solid transparent;
-    background: rgba(22, 23, 30, 0.55);
-    padding: 8px 9px;
-    display: flex; align-items: flex-start; gap: 10px;
-    cursor: pointer;
-    transition: border-color 0.11s, background 0.11s, box-shadow 0.11s;
-    position: relative;
+    display: flex; align-items: center; gap: 8.5px;
+    cursor: pointer; transition: background 0.1s, border-color 0.1s;
   }
-  .clip-card:hover {
-    background: var(--card-hover);
-    border-color: var(--border);
-  }
-  .clip-card.active {
-    background: linear-gradient(145deg, rgba(255, 107, 34, 0.14) 0%, rgba(255, 107, 34, 0.04) 100%), #18171c;
+  .row-card:hover { background: rgba(255, 255, 255, 0.045); }
+  .row-card.active {
+    background: linear-gradient(135deg, rgba(255, 107, 34, 0.15) 0%, rgba(255, 107, 34, 0.05) 100%);
     border-color: var(--orange-border);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
   }
 
-  /* Media Left Slot */
-  .thumb-slot {
-    width: 44px; height: 40px; border-radius: 7px; flex-shrink: 0;
-    overflow: hidden; border: 1px solid var(--border); background: #1a1b23;
-    display: grid; place-items: center;
+  .row-ico {
+    width: 26px; height: 26px; border-radius: 6px; flex-shrink: 0;
+    overflow: hidden; border: 1px solid var(--border); background: var(--surface);
+    display: grid; place-items: center; color: var(--text-2);
   }
-  .thumb-slot.doc {
-    background: #1d1e26; color: #d5d7e0;
-  }
-  .thumb-slot.wide { width: 48px; height: 38px; }
-  .thumb-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .thumb-slot.contain img { object-fit: contain; background: #121319; padding: 1px; }
-  .thumb-ext {
-    width: 100%; height: 100%; display: flex; flex-direction: column;
-    align-items: center; justify-content: center;
-    font-family: var(--font-mono); font-size: 9px; font-weight: 700; color: var(--text-2);
-    background: linear-gradient(160deg, #21222d 0%, #14151c 100%);
-  }
-  .thumb-ext.is-pdf {
-    color: #fca5a5;
-    background: linear-gradient(160deg, rgba(240, 74, 74, 0.22) 0%, #171419 100%);
-  }
-  .swatch-slot {
-    width: 34px; height: 34px; border-radius: 7px; flex-shrink: 0; margin-top: 2px;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    background-image:
-      linear-gradient(45deg, #25252d 25%, transparent 25%),
-      linear-gradient(-45deg, #25252d 25%, transparent 25%),
-      linear-gradient(45deg, transparent 75%, #25252d 75%),
-      linear-gradient(-45deg, transparent 75%, #25252d 75%);
-    background-size: 8px 8px;
-    overflow: hidden; position: relative;
-  }
-  .swatch-fill { position: absolute; inset: 0; }
+  .row-ico img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .row-ico.contain img { object-fit: contain; padding: 1px; background: #121319; }
+  .row-ico.is-pdf { color: #fca5a5; border-color: rgba(240, 74, 74, 0.35); background: rgba(240, 74, 74, 0.12); }
+  .row-ico.is-url { color: #7dd3fc; }
+  .row-ico.is-code { color: #c4b5fd; }
+  .row-ico.is-json { color: #fcd34d; }
 
-  /* Card Middle Content */
-  .card-main {
-    flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2.5px;
-  }
-  .card-title-row {
-    display: flex; align-items: center; gap: 6px; min-width: 0;
-  }
-  .card-title {
-    font-size: 12.2px; font-weight: 700; color: #fff; line-height: 1.3;
+  .row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .row-title {
+    font-size: 11.8px; font-weight: 600; color: var(--text);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     unicode-bidi: plaintext;
   }
-  .ext-badge {
-    font-family: var(--font-mono); font-size: 8.6px; font-weight: 700;
-    padding: 1px 5px; border-radius: 4px; flex-shrink: 0;
-    background: rgba(255, 255, 255, 0.08); border: 1px solid var(--border); color: var(--text-2);
-  }
-  .ext-badge.is-pdf { background: rgba(240, 74, 74, 0.16); border-color: rgba(240, 74, 74, 0.38); color: #fca5a5; }
-  .card-sub {
-    font-size: 11px; color: var(--muted); line-height: 1.32;
+  .row-sub {
+    font-size: 10px; color: var(--dim);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     unicode-bidi: plaintext;
   }
-  .card-sub.two-line {
-    white-space: normal; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical;
-  }
-  .c-meta {
-    display: flex; align-items: center; gap: 5px; margin-top: 1px;
-    font-size: 9.8px; color: var(--dim);
-  }
-  .c-meta svg { flex-shrink: 0; opacity: 0.78; }
 
-  /* Inset Code Card (Screenshot 2: line numbers + syntax tint) */
-  .code-box {
-    width: 100%; border-radius: 7px; padding: 6px 8px;
-    background: #0d0e13; border: 1px solid rgba(255, 255, 255, 0.07);
-    font-family: var(--font-mono); font-size: 10.6px; line-height: 1.45;
-    overflow: hidden;
-  }
-  .code-line {
-    display: flex; align-items: baseline; gap: 9px;
-    white-space: pre; overflow: hidden; text-overflow: ellipsis;
-  }
-  .code-ln {
-    width: 12px; text-align: right; color: var(--dim); font-size: 9.5px; flex-shrink: 0;
-  }
-  .code-txt { color: #d6dae6; overflow: hidden; text-overflow: ellipsis; }
-  .tok-kw { color: #7dd3fc; }
-  .tok-fn { color: #fcd34d; }
-  .tok-str { color: #86efac; }
-
-  /* Card Right Quick Controls (Pin + More) */
-  .card-ctrls {
-    display: flex; align-items: center; gap: 2px; flex-shrink: 0; margin-left: 2px;
-  }
+  .row-ctrls { display: flex; align-items: center; gap: 1px; flex-shrink: 0; }
   .mini-ico-btn {
-    width: 22px; height: 22px; border-radius: 5px; border: 1px solid transparent;
+    width: 20px; height: 20px; border-radius: 5px; border: none;
     background: transparent; color: var(--muted); display: grid; place-items: center;
-    cursor: pointer; transition: all 0.1s; opacity: 0.65;
+    cursor: pointer; opacity: 0; transition: opacity 0.1s, background 0.1s, color 0.1s;
   }
-  .clip-card:hover .mini-ico-btn,
-  .clip-card.active .mini-ico-btn,
+  .row-card:hover .mini-ico-btn,
+  .row-card.active .mini-ico-btn,
   .mini-ico-btn.pinned,
   .mini-ico-btn.open { opacity: 1; }
-  .mini-ico-btn:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+  .mini-ico-btn:hover { background: rgba(255, 255, 255, 0.09); color: #fff; }
   .mini-ico-btn.pinned { color: var(--orange-hi); }
-  .mini-ico-btn.open { background: rgba(255, 255, 255, 0.10); color: #fff; }
 
-  /* ── Floating '...' Context Popover (Screenshot 2) ── */
+  /* Right Side Preview Panel (Screenshot 1: Visual Stage + Information Table) */
+  .preview-pane {
+    min-width: 0; min-height: 0;
+    background: var(--panel-right);
+    overflow-y: auto; overflow-x: hidden;
+    padding: 12px 14px;
+    display: flex; flex-direction: column; gap: 11px;
+  }
+
+  .pv-stage {
+    border-radius: 10px; overflow: hidden;
+    border: 1px solid var(--border);
+    background: #121319;
+    display: flex; flex-direction: column;
+  }
+  .pv-media-box {
+    width: 100%; max-height: 176px; min-height: 112px;
+    background: #0a0b0f;
+    display: grid; place-items: center; overflow: hidden;
+  }
+  .pv-media-box.checker {
+    background-image:
+      linear-gradient(45deg, #14151c 25%, transparent 25%),
+      linear-gradient(-45deg, #14151c 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #14151c 75%),
+      linear-gradient(-45deg, transparent 75%, #14151c 75%);
+    background-size: 12px 12px;
+  }
+  .pv-media-box img { width: 100%; max-height: 176px; object-fit: cover; display: block; }
+  .pv-media-box.contain img { width: auto; max-width: 100%; max-height: 162px; object-fit: contain; padding: 8px; }
+
+  .pv-caption {
+    padding: 9px 11px; border-top: 1px solid var(--border-soft);
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .pv-caption-title {
+    font-size: 12.5px; font-weight: 700; color: #fff; line-height: 1.3;
+    unicode-bidi: plaintext;
+  }
+  .pv-caption-sub {
+    font-size: 10.8px; color: var(--muted); line-height: 1.38;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    unicode-bidi: plaintext;
+  }
+
+  .pv-text {
+    padding: 11px 12px; max-height: 195px; overflow-y: auto;
+    font-size: 12px; line-height: 1.55; color: var(--text);
+    white-space: pre-wrap; word-break: break-word; unicode-bidi: plaintext;
+  }
+  .pv-code {
+    padding: 9px 10px; max-height: 195px; overflow: auto;
+    font-family: var(--font-mono); font-size: 10.8px; line-height: 1.5;
+    background: #0a0b0f; color: #d6dae6;
+  }
+  .code-line { display: flex; gap: 10px; white-space: pre; }
+  .code-ln { min-width: 16px; text-align: right; color: var(--dim); user-select: none; }
+  .tok-kw { color: #7dd3fc; }
+  .tok-str { color: #86efac; }
+
+  .pv-color-hero {
+    height: 74px; width: 100%;
+    display: flex; align-items: flex-end; justify-content: flex-end; padding: 8px 10px;
+    font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+  }
+  .pv-color-chips {
+    padding: 8px 10px; display: flex; gap: 6px; flex-wrap: wrap;
+    border-top: 1px solid var(--border-soft);
+  }
+  .c-chip {
+    padding: 3px 8px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text-2);
+    font-family: var(--font-mono); font-size: 10px; cursor: pointer;
+  }
+  .c-chip:hover { border-color: var(--orange-border); color: #fff; }
+
+  .pv-files-list {
+    padding: 8px 10px; display: flex; flex-direction: column; gap: 5px;
+    max-height: 135px; overflow-y: auto; border-top: 1px solid var(--border-soft);
+  }
+  .pv-file-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 11px; color: var(--text-2);
+  }
+  .pv-file-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; unicode-bidi: plaintext; }
+  .pv-file-meta { font-family: var(--font-mono); font-size: 9.8px; color: var(--dim); flex-shrink: 0; }
+  .pv-excerpt {
+    padding: 8px 10px; border-top: 1px solid var(--border-soft);
+    background: #0a0b0f; font-family: var(--font-mono); font-size: 10.2px;
+    color: var(--text-2); line-height: 1.45; white-space: pre-wrap; max-height: 90px; overflow-y: auto;
+  }
+
+  /* Raycast-style Information Table */
+  .info-card {
+    border-radius: 10px; border: 1px solid var(--border);
+    background: rgba(18, 19, 25, 0.72); overflow: hidden; flex-shrink: 0;
+  }
+  .info-hdr {
+    padding: 6px 11px; font-size: 10.2px; font-weight: 700; color: var(--muted);
+    border-bottom: 1px solid var(--border-soft); background: rgba(255, 255, 255, 0.015);
+  }
+  .info-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 6px 11px; border-bottom: 1px solid var(--border-soft); font-size: 11px;
+  }
+  .info-row:last-child { border-bottom: none; }
+  .info-key { color: var(--muted); flex-shrink: 0; }
+  .info-val {
+    color: var(--text); font-weight: 500; text-align: right;
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    unicode-bidi: plaintext;
+  }
+  .info-val.mono { font-family: var(--font-mono); font-size: 10.2px; color: var(--text-2); }
+
+  /* ── Floating '...' Context Popover ── */
   .ctx-menu {
-    position: fixed; z-index: 90; width: 174px;
-    background: #171820; border: 1px solid rgba(255, 255, 255, 0.12);
+    position: fixed; z-index: 90; width: 176px;
+    background: #171821; border: 1px solid rgba(255, 255, 255, 0.13);
     border-radius: 10px; padding: 5px;
-    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.74);
     display: none; flex-direction: column; gap: 1px;
     animation: popIn 0.11s cubic-bezier(.16, 1, .3, 1);
   }
   .ctx-menu.open { display: flex; }
   .ctx-item {
-    width: 100%; height: 28px; padding: 0 9px; border-radius: 6px; border: none;
-    background: transparent; color: var(--text-2);
-    font-size: 11.4px; font-weight: 500; text-align: left;
-    display: flex; align-items: center; gap: 8px; cursor: pointer;
-    transition: background 0.1s, color 0.1s;
+    width: 100%; height: 27px; padding: 0 9px; border-radius: 6px; border: none;
+    background: transparent; color: var(--text-2); font-size: 11.2px; font-weight: 500;
+    display: flex; align-items: center; gap: 8px; cursor: pointer; text-align: left;
   }
   .ctx-item:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
   .ctx-item.danger { color: #f87171; }
   .ctx-item.danger:hover { background: rgba(240, 74, 74, 0.16); color: #fecaca; }
-  .ctx-item svg { flex-shrink: 0; opacity: 0.85; }
   .ctx-sep { height: 1px; background: var(--border-soft); margin: 3px 6px; }
 
   /* ── Empty State ── */
   .empty-state {
     flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    text-align: center; padding: 28px 18px; gap: 8px;
+    text-align: center; padding: 24px 16px; gap: 8px; color: var(--muted);
   }
   .empty-ico {
-    width: 38px; height: 38px; border-radius: 10px;
-    background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+    width: 36px; height: 36px; border-radius: 9px;
+    background: var(--surface); border: 1px solid var(--border);
     display: grid; place-items: center;
   }
-  .empty-title { font-size: 12.5px; font-weight: 700; color: #fff; }
-  .empty-sub { font-size: 10.8px; color: var(--muted); max-width: 250px; line-height: 1.4; }
+  .empty-title { font-size: 12px; font-weight: 700; color: #fff; }
+  .empty-sub { font-size: 10.6px; max-width: 230px; line-height: 1.4; }
 
-  /* ── Bottom Shortcut Bar (Screenshot 2: [1] Select | [↵] Paste | Alt+P Pin | Delete | •••) ── */
+  /* ── Bottom Action Bar ── */
   .foot {
-    flex-shrink: 0; height: 38px; padding: 0 11px;
+    flex-shrink: 0; height: 38px; padding: 0 10px 0 11px;
     border-top: 1px solid var(--border-soft);
     background: #101116;
-    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
   }
-  .foot-hints {
-    display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden;
-  }
+  .foot-left { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; }
   .fh-btn {
     display: inline-flex; align-items: center; gap: 5px;
     background: transparent; border: none; color: var(--muted);
-    font-size: 10.6px; font-weight: 500; cursor: pointer; white-space: nowrap;
-    padding: 3px 4px; border-radius: 5px; transition: all 0.1s;
+    font-size: 10.5px; font-weight: 500; cursor: pointer; white-space: nowrap;
+    padding: 3px 5px; border-radius: 5px;
   }
   .fh-btn:hover { background: rgba(255, 255, 255, 0.06); color: #fff; }
   .fh-sep { width: 1px; height: 12px; background: var(--border); flex-shrink: 0; }
   .slot-kbd {
     min-width: 17px; height: 17px; padding: 0 4px; border-radius: 4px;
     background: var(--orange); color: #fff;
-    font-family: var(--font-mono); font-size: 9.6px; font-weight: 700;
+    font-family: var(--font-mono); font-size: 9.5px; font-weight: 700;
     display: inline-grid; place-items: center;
   }
   .kbd-pill {
-    font-family: var(--font-mono); font-size: 9.4px; font-weight: 600;
+    font-family: var(--font-mono); font-size: 9.2px; font-weight: 600;
     padding: 1.5px 5px; border-radius: 4px;
     background: #1b1c24; border: 1px solid var(--border); color: var(--text-2);
   }
+
+  .foot-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .paste-cta {
+    height: 25px; padding: 0 10px; border-radius: 6px;
+    border: 1px solid rgba(255, 160, 96, 0.42);
+    background: linear-gradient(180deg, #ff7e38 0%, #ed5411 100%);
+    color: #fff; font-size: 11px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    box-shadow: 0 3px 12px rgba(255, 107, 34, 0.25);
+  }
+  .paste-cta:hover { filter: brightness(1.07); }
+  .paste-cta .cta-kbd {
+    font-family: var(--font-mono); font-size: 9.5px; opacity: 0.9;
+    padding: 0 4px; border-radius: 3px; background: rgba(0, 0, 0, 0.22);
+  }
   .foot-more {
     width: 24px; height: 24px; border-radius: 6px; border: 1px solid transparent;
-    background: transparent; color: var(--muted); display: grid; place-items: center;
-    cursor: pointer; flex-shrink: 0;
+    background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer;
   }
   .foot-more:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
   .hidden { display: none !important; }
@@ -359,14 +426,26 @@
   <header class="head">
     <div class="brand">
       <div class="brand-mark" aria-hidden="true">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
       </div>
       <span class="brand-name">Clipboard</span>
       <span class="status-chip paused hidden" id="pausedChip">PAUSED</span>
       <span class="status-chip queue hidden" id="queueChip" title="Click to paste next in queue (Ctrl+Shift+Q)" onclick="pasteNextQueue()">QUEUE 0</span>
     </div>
 
+    <div class="search-box">
+      <svg class="search-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="searchInput" type="text" dir="auto" placeholder="Search clipboard history..." autocomplete="off" spellcheck="false" oninput="onSearchInput()" />
+      <button class="search-clear" id="btnClearSearch" type="button" title="Clear" onclick="clearSearch()">
+        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      <span class="ctrlf-kbd" onclick="focusSearch(true)">Ctrl+F</span>
+    </div>
+
     <div class="head-right">
+      <button class="head-btn active" id="btnTogglePreview" type="button" title="Toggle Side Preview Panel (Ctrl+P)" onclick="togglePreviewPane()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="11" y1="3" x2="11" y2="21"/></svg>
+      </button>
       <button class="head-btn" id="btnPinWin" type="button" title="Keep picker open (Pin window)" onclick="togglePinWindow()">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
       </button>
@@ -377,40 +456,27 @@
     </div>
   </header>
 
-  <section class="controls">
-    <div class="search-box">
-      <svg class="search-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input id="searchInput" type="text" dir="auto" placeholder="Search clipboard history..." autocomplete="off" spellcheck="false" oninput="onSearchInput()" />
-      <button class="search-clear" id="btnClearSearch" type="button" title="Clear" onclick="clearSearch()">
-        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
-      <span class="ctrlf-kbd" onclick="focusSearch(true)">Ctrl+F</span>
-    </div>
+  <nav class="filter-bar" id="filterStrip">
+    <button class="f-pill active" data-filter="all" type="button" onclick="setFilter('all')">All</button>
+    <button class="f-pill" data-filter="pinned" type="button" onclick="setFilter('pinned')">Pinned</button>
+    <button class="f-pill" data-filter="text" type="button" onclick="setFilter('text')">Text</button>
+    <button class="f-pill" data-filter="images" type="button" onclick="setFilter('images')">Images</button>
+    <button class="f-pill" data-filter="links" type="button" onclick="setFilter('links')">Links</button>
+    <button class="f-pill" data-filter="files" type="button" onclick="setFilter('files')">Files</button>
+    <button class="f-pill" data-filter="code" type="button" onclick="setFilter('code')">Code</button>
+    <button class="f-pill" data-filter="snippets" type="button" onclick="setFilter('snippets')">Snippets</button>
+  </nav>
 
-    <div class="filter-strip" id="filterStrip">
-      <button class="f-pill active" data-filter="all" type="button" onclick="setFilter('all')">All</button>
-      <button class="f-pill" data-filter="pinned" type="button" onclick="setFilter('pinned')">Pinned</button>
-      <button class="f-pill" data-filter="text" type="button" onclick="setFilter('text')">Text</button>
-      <button class="f-pill" data-filter="images" type="button" onclick="setFilter('images')">Images</button>
-      <button class="f-pill" data-filter="links" type="button" onclick="setFilter('links')">Links</button>
-      <button class="f-pill" data-filter="files" type="button" onclick="setFilter('files')">Files</button>
-      <button class="f-pill" data-filter="code" type="button" onclick="setFilter('code')">Code</button>
-      <button class="f-pill" data-filter="snippets" type="button" onclick="setFilter('snippets')">Snippets</button>
-    </div>
-  </section>
-
-  <main class="list-wrap" id="listWrap"></main>
+  <div class="split-body" id="splitBody">
+    <main class="list-pane" id="listWrap"></main>
+    <aside class="preview-pane" id="previewPane"></aside>
+  </div>
 
   <footer class="foot">
-    <div class="foot-hints">
+    <div class="foot-left">
       <button class="fh-btn" type="button" onclick="pasteActive(false)">
         <span class="slot-kbd" id="activeSlotBadge">1</span>
         <span>Select</span>
-      </button>
-      <span class="fh-sep"></span>
-      <button class="fh-btn" type="button" onclick="pasteActive(false)">
-        <span class="kbd-pill">↵</span>
-        <span id="pasteTargetLbl">Paste</span>
       </button>
       <span class="fh-sep"></span>
       <button class="fh-btn" type="button" onclick="pinActive()">
@@ -422,10 +488,21 @@
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
         <span>Delete</span>
       </button>
+      <span class="fh-sep"></span>
+      <button class="fh-btn" type="button" onclick="pasteActive(true)" title="Paste without formatting">
+        <span class="kbd-pill">⇧↵</span>
+        <span>Plain</span>
+      </button>
     </div>
-    <button class="foot-more" id="btnGlobalMore" type="button" title="Studio, Queue &amp; Pause options" onclick="openGlobalMenu(event)">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
-    </button>
+    <div class="foot-right">
+      <button class="paste-cta" type="button" onclick="pasteActive(false)">
+        <span id="pasteTargetLbl">Paste</span>
+        <span class="cta-kbd">↵</span>
+      </button>
+      <button class="foot-more" type="button" title="Studio, Queue &amp; Pause options" onclick="openGlobalMenu(event)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+      </button>
+    </div>
   </footer>
 </div>
 
@@ -440,8 +517,11 @@ let lastOpenSeq = null;
 let lastLatestSeq = null;
 let searchDebounce = null;
 let ctxTargetId = null;
+let showPreviewPane = true;
+const detailCache = new Map();
 
 const listWrap = document.getElementById('listWrap');
+const previewPane = document.getElementById('previewPane');
 const searchInput = document.getElementById('searchInput');
 const ctxMenu = document.getElementById('ctxMenu');
 
@@ -472,6 +552,13 @@ function fmtRelTime(iso) {
   return `${Math.floor(hr / 24)}d ago`;
 }
 
+function fmtExactTime(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
 function fmtBytes(n) {
   const b = Number(n || 0);
   if (b < 1024) return `${b} B`;
@@ -479,16 +566,33 @@ function fmtBytes(n) {
   return `${(b / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function hexToRgbLabel(hex) {
-  if (!hex) return '';
+function hexToRgbHsl(hex) {
+  if (!hex) return null;
   let h = String(hex).trim().replace(/^#/, '');
   if (h.length === 3) h = h.split('').map(c => c + c).join('');
-  if (h.length < 6) return '';
+  if (h.length < 6) return null;
   const r = parseInt(h.slice(0, 2), 16);
   const g = parseInt(h.slice(2, 4), 16);
   const b = parseInt(h.slice(4, 6), 16);
-  if (isNaN(r) || isNaN(g) || isNaN(b)) return '';
-  return `RGB(${r}, ${g}, ${b})`;
+  if (isNaN(r) || isNaN(g) || isNaN(b)) return null;
+  const rn = r / 255, gn = g / 255, bn = b / 255;
+  const max = Math.max(rn, gn, bn), min = Math.min(rn, gn, bn);
+  let hue = 0, sat = 0, lum = (max + min) / 2;
+  if (max !== min) {
+    const d = max - min;
+    sat = lum > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === rn) hue = (gn - bn) / d + (gn < bn ? 6 : 0);
+    else if (max === gn) hue = (bn - rn) / d + 2;
+    else hue = (rn - gn) / d + 4;
+    hue /= 6;
+  }
+  const brightness = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return {
+    hex: '#' + h.toUpperCase(),
+    rgb: `rgb(${r}, ${g}, ${b})`,
+    hsl: `hsl(${Math.round(hue * 360)}, ${Math.round(sat * 100)}%, ${Math.round(lum * 100)}%)`,
+    fg: brightness > 0.56 ? '#0c0d11' : '#ffffff'
+  };
 }
 
 function highlightCodeLine(line) {
@@ -496,6 +600,21 @@ function highlightCodeLine(line) {
   out = out.replace(/(&quot;[^&]*?&quot;|&#39;[^&]*?&#39;)/g, '<span class="tok-str">$1</span>');
   out = out.replace(/\b(function|const|let|var|return|async|await|fn|pub|struct|enum|impl|import|export|from|def|class|if|else|for|while|match)\b/g, '<span class="tok-kw">$1</span>');
   return out;
+}
+
+function getTimeGroupLabel(item) {
+  if (item._isSnippet) return 'Snippets';
+  if (item.pinned) return 'Pinned';
+  const iso = item.updated_at || item.created_at;
+  const ts = Date.parse(iso);
+  if (!isFinite(ts)) return 'Recent';
+  const now = new Date();
+  const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  if (ts >= startToday) return 'Today';
+  if (ts >= startToday - 86400000) return 'Yesterday';
+  if (ts >= startToday - 7 * 86400000) return 'This Week';
+  if (ts >= startToday - 30 * 86400000) return 'This Month';
+  return 'Older';
 }
 
 function focusSearch(selectText = false) {
@@ -514,6 +633,7 @@ function focusSearch(selectText = false) {
 window.onPickerOpened = function () {
   activeIdx = 0;
   closeCtxMenu();
+  detailCache.clear();
   focusSearch(true);
   listWrap.scrollTop = 0;
   refreshAll(true);
@@ -540,9 +660,8 @@ function updateHeaderUi(s) {
   qChip.classList.toggle('hidden', !(qMode || qLen > 0));
   qChip.textContent = qLen > 0 ? `QUEUE ${qLen}` : 'QUEUE ON';
 
-  document.getElementById('btnPinWin').classList.toggle('pinned', !!s.popup_pinned);
-  const pasteLbl = document.getElementById('pasteTargetLbl');
-  pasteLbl.textContent = s.target_app ? `Paste to ${s.target_app}` : 'Paste';
+  document.getElementById('btnPinWin').classList.toggle('active', !!s.popup_pinned);
+  document.getElementById('pasteTargetLbl').textContent = s.target_app ? `Paste to ${s.target_app}` : 'Paste';
 }
 
 async function refreshStateOnly() {
@@ -558,11 +677,13 @@ async function refreshStateOnly() {
   if (openSeqChanged) {
     activeIdx = 0;
     closeCtxMenu();
+    detailCache.clear();
     await fetchList();
     listWrap.scrollTop = 0;
     return true;
   }
   if (latestChanged && curFilter !== 'snippets') {
+    detailCache.clear();
     await fetchList();
   }
   return false;
@@ -581,15 +702,16 @@ async function refreshAll(forceList = false) {
 
 function getKindMeta(item) {
   const k = String(item.kind || 'text').toLowerCase();
-  if (k === 'image' || item.has_image) return { kind: 'image', label: 'IMG' };
+  if (k === 'image' || item.has_image) return { kind: 'image', label: 'Image' };
   if (k === 'files' || Number(item.file_count || 0) > 0) {
-    return { kind: 'files', label: (item.file_ext || 'FILE').toUpperCase() };
+    const ext = (item.file_ext || '').toUpperCase();
+    return { kind: 'files', label: ext === 'PDF' ? 'PDF Document' : (ext ? `${ext} File` : 'Files') };
   }
-  if (k === 'color' || item.color_hex) return { kind: 'color', label: 'COLOR' };
+  if (k === 'color' || item.color_hex) return { kind: 'color', label: 'Color' };
   if (k === 'json') return { kind: 'json', label: 'JSON' };
-  if (k === 'url' || item.domain) return { kind: 'url', label: 'URL' };
-  if (k === 'code') return { kind: 'code', label: 'CODE' };
-  return { kind: k, label: k.toUpperCase() };
+  if (k === 'url' || item.domain) return { kind: 'url', label: 'Link' };
+  if (k === 'code') return { kind: 'code', label: 'Code' };
+  return { kind: k, label: 'Text' };
 }
 
 async function fetchList() {
@@ -606,158 +728,261 @@ async function fetchList() {
     }
     if (activeIdx >= curItems.length) activeIdx = Math.max(0, curItems.length - 1);
     renderList();
+    renderPreviewPane();
   } catch (e) {
     listWrap.innerHTML = `<div class="empty-state"><div class="empty-title">Vault unavailable</div><div class="empty-sub">${esc(e.message)}</div></div>`;
+    previewPane.innerHTML = '';
   }
-}
-
-function renderEmptyState() {
-  const q = searchInput.value.trim();
-  const filtered = q.length > 0 || curFilter !== 'all';
-  listWrap.innerHTML = `
-    <div class="empty-state">
-      <div class="empty-ico">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
-      </div>
-      <div class="empty-title">${curFilter === 'snippets' ? 'No saved snippets' : (filtered ? 'No matching items' : 'Clipboard is empty')}</div>
-      <div class="empty-sub">${curFilter === 'snippets' ? 'Create reusable macro templates in Studio.' : (filtered ? 'Try another filter or clear your search.' : 'Copy text, links, images, files, or PDFs anywhere on Windows.')}</div>
-    </div>`;
 }
 
 function renderList() {
   document.getElementById('activeSlotBadge').textContent = String(Math.min(curItems.length ? activeIdx + 1 : 1, 9));
-  if (!curItems.length) { renderEmptyState(); return; }
-  listWrap.innerHTML = curItems.map((item, idx) =>
-    item._isSnippet ? renderSnippetCard(item, idx) : renderClipCard(item, idx)
-  ).join('');
+  if (!curItems.length) {
+    const q = searchInput.value.trim();
+    const filtered = q.length > 0 || curFilter !== 'all';
+    listWrap.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg></div>
+        <div class="empty-title">${curFilter === 'snippets' ? 'No saved snippets' : (filtered ? 'No matches' : 'Clipboard is empty')}</div>
+        <div class="empty-sub">${filtered ? 'Try another filter or clear search.' : 'Copy text, links, images, files, or PDFs anywhere on Windows.'}</div>
+      </div>`;
+    return;
+  }
+
+  let lastGroup = '';
+  listWrap.innerHTML = curItems.map((item, idx) => {
+    const grp = getTimeGroupLabel(item);
+    let grpHtml = '';
+    if (grp !== lastGroup) {
+      lastGroup = grp;
+      grpHtml = `<div class="list-group-hdr">${esc(grp)}</div>`;
+    }
+    if (item._isSnippet) {
+      const active = idx === activeIdx;
+      return grpHtml + `
+        <div class="row-card ${active ? 'active' : ''}" data-idx="${idx}" onclick="selectIdx(${idx})" ondblclick="onCardDblClick(${idx})">
+          <div class="row-ico is-code"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></div>
+          <div class="row-text">
+            <div class="row-title" dir="auto">${esc(item.title || 'Snippet')}</div>
+            <div class="row-sub" dir="auto">${esc(item.shortcut || item.body || '')}</div>
+          </div>
+        </div>`;
+    }
+
+    const active = idx === activeIdx;
+    const meta = getKindMeta(item);
+    const thumbVer = encodeURIComponent(item.updated_at || item.id);
+    const isMenuOpen = ctxTargetId === item.id;
+
+    let icoHtml = '';
+    let title = item.preview || '';
+    let sub = '';
+
+    if (meta.kind === 'image') {
+      icoHtml = `<div class="row-ico"><img src="/api/clips/${item.id}/thumb?v=${thumbVer}" loading="lazy" alt="" /></div>`;
+      title = `Image (${item.image_width || '?'}×${item.image_height || '?'})`;
+      sub = fmtBytes(item.byte_size);
+    } else if (meta.kind === 'files') {
+      const ext = (item.file_ext || 'FILE').toUpperCase();
+      const isPdf = ext === 'PDF';
+      icoHtml = item.has_thumbnail
+        ? `<div class="row-ico contain"><img src="/api/clips/${item.id}/thumb?v=${thumbVer}" loading="lazy" alt="" /></div>`
+        : `<div class="row-ico ${isPdf ? 'is-pdf' : ''}"><span style="font-family:var(--font-mono);font-size:8px;font-weight:700">${esc(ext.slice(0, 4))}</span></div>`;
+      title = (item.preview || '').replace(/^\d+\s+files?:\s*/i, '') || `${item.file_count || 1} file(s)`;
+      sub = [ext, item.pdf_pages ? `${item.pdf_pages}p` : '', item.file_bytes ? fmtBytes(item.file_bytes) : ''].filter(Boolean).join(' · ');
+    } else if (meta.kind === 'url') {
+      icoHtml = item.has_thumbnail
+        ? `<div class="row-ico"><img src="/api/clips/${item.id}/thumb?v=${thumbVer}" loading="lazy" alt="" /></div>`
+        : `<div class="row-ico is-url"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>`;
+      title = item.link_title || item.preview || item.domain || '';
+      sub = item.link_site || item.domain || '';
+    } else if (meta.kind === 'color' && item.color_hex) {
+      icoHtml = `<div class="row-ico" style="background:${esc(item.color_hex)};border-color:rgba(255,255,255,0.2)"></div>`;
+      title = item.color_hex.toUpperCase();
+      sub = hexToRgbHsl(item.color_hex)?.rgb || '';
+    } else if (meta.kind === 'code' || meta.kind === 'json') {
+      icoHtml = `<div class="row-ico ${meta.kind === 'json' ? 'is-json' : 'is-code'}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></div>`;
+      title = String(item.preview || '').split(/\r?\n/)[0];
+      sub = `${meta.label} · ${item.line_count || 1} lines`;
+    } else {
+      icoHtml = `<div class="row-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>`;
+      title = item.preview || '';
+      sub = item.source_app ? item.source_app.replace(/\.exe$/i, '') : fmtBytes(item.byte_size);
+    }
+
+    return grpHtml + `
+      <div class="row-card ${active ? 'active' : ''}" data-idx="${idx}" onclick="selectIdx(${idx})" ondblclick="onCardDblClick(${idx})">
+        ${icoHtml}
+        <div class="row-text">
+          <div class="row-title" dir="auto">${esc(title)}</div>
+          ${sub ? `<div class="row-sub" dir="auto">${esc(sub)}</div>` : ''}
+        </div>
+        <div class="row-ctrls" onclick="event.stopPropagation()">
+          <button class="mini-ico-btn ${item.pinned ? 'pinned' : ''}" type="button" title="Pin (Alt+P)" onclick="togglePin(${item.id}, ${!item.pinned})">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="${item.pinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+          </button>
+          <button class="mini-ico-btn ${isMenuOpen ? 'open' : ''}" type="button" title="More actions" onclick="openCardMenu(${idx}, event)">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+          </button>
+        </div>
+      </div>`;
+  }).join('');
+
   scrollActiveIntoView();
 }
 
-function renderSnippetCard(sn, idx) {
-  const active = idx === activeIdx;
-  return `
-    <article class="clip-card ${active ? 'active' : ''}" data-idx="${idx}" onclick="onCardClick(${idx})">
-      <div class="thumb-slot doc">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-      </div>
-      <div class="card-main">
-        <div class="card-title-row">
-          <span class="card-title" dir="auto">${esc(sn.title || 'Snippet')}</span>
-          ${sn.shortcut ? `<span class="ext-badge">${esc(sn.shortcut)}</span>` : ''}
-        </div>
-        <div class="card-sub" dir="auto">${esc(sn.body || '')}</div>
-        <div class="c-meta"><span>${Number(sn.use_count || 0)} uses</span></div>
-      </div>
-    </article>`;
+async function ensureDetail(item) {
+  if (!item || item._isSnippet) return;
+  if (detailCache.has(item.id)) return;
+  try {
+    const d = await api(`/api/clips/${item.id}`);
+    if (d && d.id) {
+      detailCache.set(item.id, d);
+      if (curItems[activeIdx]?.id === item.id) renderPreviewPane();
+    }
+  } catch (e) {}
 }
 
-function clockMetaHtml(timeTxt, extraTxt) {
-  const txt = [timeTxt, extraTxt].filter(Boolean).join(' · ');
-  return `<div class="c-meta"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>${esc(txt)}</span></div>`;
-}
-
-function renderClipCard(item, idx) {
-  const active = idx === activeIdx;
-  const meta = getKindMeta(item);
-  const relTime = fmtRelTime(item.updated_at || item.created_at);
-  const thumbVer = encodeURIComponent(item.updated_at || item.id);
-  const isMenuOpen = ctxTargetId === item.id;
-
-  let leftHtml = '';
-  let mainHtml = '';
-
-  if (meta.kind === 'image') {
-    const dims = (item.image_width && item.image_height) ? `${item.image_width}×${item.image_height}` : 'PNG Image';
-    leftHtml = `<div class="thumb-slot wide"><img src="/api/clips/${item.id}/thumb?v=${thumbVer}" loading="lazy" alt="Image" /></div>`;
-    mainHtml = `
-      <div class="card-title-row"><span class="card-title">${esc(dims)} · ${fmtBytes(item.byte_size)}</span></div>
-      ${clockMetaHtml(relTime, item.source_title || item.source_app)}`;
-  } else if (meta.kind === 'files') {
-    const ext = (item.file_ext || 'FILE').toUpperCase();
-    const isPdf = ext === 'PDF';
-    leftHtml = item.has_thumbnail
-      ? `<div class="thumb-slot contain"><img src="/api/clips/${item.id}/thumb?v=${thumbVer}" loading="lazy" alt="${esc(ext)}" /></div>`
-      : `<div class="thumb-slot"><div class="thumb-ext ${isPdf ? 'is-pdf' : ''}">${esc(ext.slice(0, 4))}</div></div>`;
-
-    const primaryName = (item.preview || '').replace(/^\d+\s+files?:\s*/i, '') || `${item.file_count || 1} file(s)`;
-    const subParts = [];
-    if (item.pdf_pages) subParts.push(`${item.pdf_pages} ${item.pdf_pages === 1 ? 'page' : 'pages'}`);
-    if (item.file_bytes) subParts.push(fmtBytes(item.file_bytes));
-    if (Number(item.file_count || 0) > 1) subParts.push(`${item.file_count} items`);
-    const subLine = subParts.join(' · ') || item.file_excerpt || 'Local file';
-
-    mainHtml = `
-      <div class="card-title-row">
-        <span class="card-title" dir="auto">${esc(primaryName)}</span>
-        <span class="ext-badge ${isPdf ? 'is-pdf' : ''}">${esc(ext)}</span>
-      </div>
-      <div class="card-sub" dir="auto">${esc(subLine)}</div>
-      ${clockMetaHtml(relTime, item.file_excerpt && subParts.length ? item.file_excerpt : '')}`;
-  } else if (meta.kind === 'url') {
-    const title = item.link_title || item.domain || item.preview;
-    const hostLine = item.link_site || item.domain || '';
-    const descLine = item.link_description || (item.preview !== title ? item.preview : '');
-    leftHtml = item.has_thumbnail
-      ? `<div class="thumb-slot wide"><img src="/api/clips/${item.id}/thumb?v=${thumbVer}" loading="lazy" alt="Link" /></div>`
-      : `<div class="thumb-slot doc"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>`;
-    mainHtml = `
-      <div class="card-title-row"><span class="card-title" dir="auto">${esc(title)}</span></div>
-      ${hostLine ? `<div class="card-sub" dir="auto">${esc(hostLine)}</div>` : ''}
-      ${descLine ? `<div class="card-sub" dir="auto" style="color:var(--dim)">${esc(descLine)}</div>` : ''}
-      ${clockMetaHtml(relTime, fmtBytes(item.byte_size))}`;
-  } else if (meta.kind === 'color' && item.color_hex) {
-    const hexUp = item.color_hex.toUpperCase();
-    const rgbTxt = hexToRgbLabel(hexUp) || item.preview || '';
-    leftHtml = `<div class="swatch-slot"><div class="swatch-fill" style="background:${esc(hexUp)}"></div></div>`;
-    mainHtml = `
-      <div class="card-title-row"><span class="card-title" style="font-family:var(--font-mono)">${esc(hexUp)}</span></div>
-      <div class="card-sub" style="font-family:var(--font-mono);font-size:10.4px">${esc(rgbTxt)}</div>
-      ${clockMetaHtml(relTime, '')}`;
-  } else if (meta.kind === 'code' || meta.kind === 'json') {
-    const lines = String(item.preview || '').split(/\r?\n/).slice(0, 2);
-    const codeHtml = lines.map((ln, i) =>
-      `<div class="code-line"><span class="code-ln">${i + 1}</span><span class="code-txt" dir="auto">${highlightCodeLine(ln)}</span></div>`
-    ).join('');
-    mainHtml = `
-      <div class="code-box">${codeHtml}</div>
-      ${clockMetaHtml(relTime, fmtBytes(item.byte_size))}`;
-  } else {
-    const raw = String(item.preview || '');
-    const splitIdx = raw.indexOf('\n');
-    const titleLine = splitIdx > 0 ? raw.slice(0, splitIdx) : raw;
-    const subLine = splitIdx > 0 ? raw.slice(splitIdx + 1).trim() : '';
-    leftHtml = `<div class="thumb-slot doc"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg></div>`;
-    mainHtml = `
-      <div class="card-title-row"><span class="card-title" dir="auto">${esc(titleLine)}</span></div>
-      ${subLine ? `<div class="card-sub" dir="auto">${esc(subLine)}</div>` : ''}
-      ${clockMetaHtml(relTime, fmtBytes(item.byte_size))}`;
+function renderPreviewPane() {
+  if (!showPreviewPane) return;
+  const item = curItems[activeIdx];
+  if (!item) {
+    previewPane.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg></div>
+        <div class="empty-title">Preview Panel</div>
+        <div class="empty-sub">Select any text, link, image, file, or PDF on the left to inspect its preview and metadata.</div>
+      </div>`;
+    return;
   }
 
-  return `
-    <article class="clip-card ${active ? 'active' : ''}" data-idx="${idx}" onclick="onCardClick(${idx})">
-      ${leftHtml}
-      <div class="card-main">${mainHtml}</div>
-      <div class="card-ctrls" onclick="event.stopPropagation()">
-        <button class="mini-ico-btn ${item.pinned ? 'pinned' : ''}" type="button" title="Pin / Unpin (Alt+P)" onclick="togglePin(${item.id}, ${!item.pinned})">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="${item.pinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
-        </button>
-        <button class="mini-ico-btn ${isMenuOpen ? 'open' : ''}" type="button" title="More actions" onclick="openCardMenu(${idx}, event)">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
-        </button>
+  if (item._isSnippet) {
+    previewPane.innerHTML = `
+      <div class="pv-stage">
+        <div class="pv-code" dir="auto">${esc(item.body || '')}</div>
       </div>
-    </article>`;
+      <div class="info-card">
+        <div class="info-hdr">Information</div>
+        <div class="info-row"><span class="info-key">Content type</span><span class="info-val">Snippet Macro</span></div>
+        <div class="info-row"><span class="info-key">Title</span><span class="info-val" dir="auto">${esc(item.title || '')}</span></div>
+        ${item.shortcut ? `<div class="info-row"><span class="info-key">Shortcut</span><span class="info-val mono">${esc(item.shortcut)}</span></div>` : ''}
+        <div class="info-row"><span class="info-key">Uses</span><span class="info-val mono">${Number(item.use_count || 0)}</span></div>
+      </div>`;
+    return;
+  }
+
+  const d = detailCache.get(item.id) || item;
+  if (!detailCache.has(item.id)) ensureDetail(item);
+
+  const meta = getKindMeta(d);
+  const thumbVer = encodeURIComponent(d.updated_at || d.id);
+  let stageHtml = '';
+
+  if (meta.kind === 'image') {
+    stageHtml = `
+      <div class="pv-stage">
+        <div class="pv-media-box checker contain">
+          <img src="/api/clips/${d.id}/image?t=${thumbVer}" alt="Captured image" />
+        </div>
+      </div>`;
+  } else if (meta.kind === 'url') {
+    const thumb = d.has_thumbnail
+      ? `<div class="pv-media-box"><img src="/api/clips/${d.id}/thumb?v=${thumbVer}" alt="Link preview" /></div>`
+      : '';
+    const title = d.link_title || d.domain || d.text || d.preview;
+    const desc = d.link_description || '';
+    stageHtml = `
+      <div class="pv-stage">
+        ${thumb}
+        <div class="pv-caption" style="${!thumb ? 'border-top:none' : ''}">
+          <div class="pv-caption-title" dir="auto">${esc(title)}</div>
+          ${desc ? `<div class="pv-caption-sub" dir="auto">${esc(desc)}</div>` : ''}
+        </div>
+      </div>`;
+  } else if (meta.kind === 'files') {
+    const thumb = d.has_thumbnail
+      ? `<div class="pv-media-box contain"><img src="/api/clips/${d.id}/thumb?v=${thumbVer}" alt="File preview" /></div>`
+      : '';
+    const fileMetaList = Array.isArray(d.file_meta) ? d.file_meta : [];
+    const filesList = Array.isArray(d.files) && d.files.length ? d.files : null;
+    let listHtml = '';
+    if (filesList) {
+      listHtml = `<div class="pv-files-list">${filesList.map((f, i) => {
+        const fm = fileMetaList[i] || {};
+        const name = fm.name || String(f).split(/[/\\]/).pop() || f;
+        const mTxt = [fm.ext, fm.pdf_pages ? `${fm.pdf_pages}p` : '', fm.size_bytes ? fmtBytes(fm.size_bytes) : ''].filter(Boolean).join(' · ');
+        return `<div class="pv-file-row"><span class="pv-file-name" dir="auto">${esc(name)}</span><span class="pv-file-meta">${esc(mTxt)}</span></div>`;
+      }).join('')}</div>`;
+    }
+    const excerpt = (fileMetaList[0] && fileMetaList[0].text_excerpt) || d.file_excerpt || '';
+    stageHtml = `
+      <div class="pv-stage">
+        ${thumb}
+        ${!thumb ? `<div class="pv-caption" style="border-top:none"><div class="pv-caption-title" dir="auto">${esc(d.preview || '')}</div></div>` : ''}
+        ${listHtml}
+        ${excerpt ? `<div class="pv-excerpt" dir="auto">${esc(excerpt)}</div>` : ''}
+      </div>`;
+  } else if (meta.kind === 'color' && d.color_hex) {
+    const c = hexToRgbHsl(d.color_hex);
+    if (c) {
+      stageHtml = `
+        <div class="pv-stage">
+          <div class="pv-color-hero" style="background:${esc(c.hex)};color:${c.fg}">${esc(c.hex)}</div>
+          <div class="pv-color-chips">
+            <button class="c-chip" type="button" onclick="copyText('${esc(c.hex)}')">${esc(c.hex)}</button>
+            <button class="c-chip" type="button" onclick="copyText('${esc(c.rgb)}')">${esc(c.rgb)}</button>
+            <button class="c-chip" type="button" onclick="copyText('${esc(c.hsl)}')">${esc(c.hsl)}</button>
+          </div>
+        </div>`;
+    }
+  } else if (meta.kind === 'code' || meta.kind === 'json') {
+    const fullTxt = String(d.text ?? d.preview ?? '');
+    const lines = fullTxt.split(/\r?\n/).slice(0, 60);
+    const codeRows = lines.map((ln, i) =>
+      `<div class="code-line"><span class="code-ln">${i + 1}</span><span dir="auto">${highlightCodeLine(ln)}</span></div>`
+    ).join('');
+    stageHtml = `<div class="pv-stage"><div class="pv-code">${codeRows}</div></div>`;
+  } else {
+    const fullTxt = String(d.text ?? d.preview ?? '');
+    stageHtml = `<div class="pv-stage"><div class="pv-text" dir="auto">${esc(fullTxt)}</div></div>`;
+  }
+
+  // Information rows (Screenshot 1)
+  const infoRows = [];
+  if (d.source_app) infoRows.push(['Source', d.source_app.replace(/\.exe$/i, ''), false]);
+  infoRows.push(['Content type', meta.label, false]);
+  if (d.link_title) infoRows.push(['Title', d.link_title, false]);
+  if (meta.kind === 'url' && (d.text || d.preview)) infoRows.push(['URL', d.text || d.preview, true]);
+  if (meta.kind === 'files' && Array.isArray(d.files) && d.files[0]) infoRows.push(['Location', d.files[0], true]);
+  if (d.image_width && d.image_height) infoRows.push(['Dimensions', `${d.image_width} × ${d.image_height}`, true]);
+  if (d.pdf_pages) infoRows.push(['Pages', `${d.pdf_pages} pages`, true]);
+  infoRows.push(['Size', d.file_bytes ? fmtBytes(d.file_bytes) : fmtBytes(d.byte_size), true]);
+  infoRows.push(['Copied', `${fmtRelTime(d.updated_at || d.created_at)} · ${fmtExactTime(d.updated_at || d.created_at)}`, true]);
+
+  previewPane.innerHTML = `
+    ${stageHtml}
+    <div class="info-card">
+      <div class="info-hdr">Information</div>
+      ${infoRows.map(([k, v, isMono]) => `
+        <div class="info-row">
+          <span class="info-key">${esc(k)}</span>
+          <span class="info-val ${isMono ? 'mono' : ''}" dir="auto" title="${esc(v)}">${esc(v)}</span>
+        </div>`).join('')}
+    </div>`;
+}
+
+function copyText(txt) {
+  if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
 }
 
 function positionMenu(anchorEl) {
   const rect = anchorEl.getBoundingClientRect();
   ctxMenu.classList.add('open');
-  const mw = ctxMenu.offsetWidth || 174;
+  const mw = ctxMenu.offsetWidth || 176;
   const mh = ctxMenu.offsetHeight || 200;
   let left = Math.min(window.innerWidth - mw - 10, Math.max(8, rect.right - mw));
   let top = rect.bottom + 5;
-  if (top + mh > window.innerHeight - 10) {
-    top = Math.max(8, rect.top - mh - 5);
-  }
+  if (top + mh > window.innerHeight - 10) top = Math.max(8, rect.top - mh - 5);
   ctxMenu.style.left = left + 'px';
   ctxMenu.style.top = top + 'px';
 }
@@ -776,57 +1001,30 @@ function openCardMenu(idx, ev) {
     closeCtxMenu();
     return;
   }
-  setActiveIdx(idx);
+  selectIdx(idx);
   ctxTargetId = item.id;
   const meta = getKindMeta(item);
   const canTx = meta.kind !== 'image' && meta.kind !== 'files';
 
   let html = `
-    <button class="ctx-item" type="button" onclick="menuAction(() => pasteClip(${item.id}, true))">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-      Plain Paste
-    </button>
-    <button class="ctx-item" type="button" onclick="menuAction(() => enqueueItem(${item.id}))">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-      +Queue
-    </button>`;
+    <button class="ctx-item" type="button" onclick="menuAction(() => pasteClip(${item.id}, true))">Plain Paste</button>
+    <button class="ctx-item" type="button" onclick="menuAction(() => enqueueItem(${item.id}))">+Queue</button>`;
 
   if (meta.kind === 'url') {
-    html += `
-      <button class="ctx-item" type="button" onclick="menuAction(() => quickTransform(${item.id}, 'strip_utm', true))">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-        Strip UTM &amp; Paste
-      </button>`;
+    html += `<button class="ctx-item" type="button" onclick="menuAction(() => quickTransform(${item.id}, 'strip_utm', true))">Strip UTM &amp; Paste</button>`;
   }
   if (meta.kind === 'json') {
-    html += `
-      <button class="ctx-item" type="button" onclick="menuAction(() => quickTransform(${item.id}, 'pretty_json', false))">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-        Pretty JSON
-      </button>`;
+    html += `<button class="ctx-item" type="button" onclick="menuAction(() => quickTransform(${item.id}, 'pretty_json', false))">Pretty JSON</button>`;
   }
   if (canTx) {
     html += `
-      <button class="ctx-item" type="button" onclick="menuAction(() => quickTransform(${item.id}, 'upper', false))">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16"/><path d="m6 16 6-12 6 12"/><path d="M8 12h8"/></svg>
-        UPPERCASE
-      </button>
-      <button class="ctx-item" type="button" onclick="menuAction(() => quickTransform(${item.id}, 'lower', false))">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16"/><path d="M7 10v6"/><circle cx="15" cy="13" r="3"/></svg>
-        lowercase
-      </button>`;
+      <button class="ctx-item" type="button" onclick="menuAction(() => quickTransform(${item.id}, 'upper', false))">UPPERCASE</button>
+      <button class="ctx-item" type="button" onclick="menuAction(() => quickTransform(${item.id}, 'lower', false))">lowercase</button>`;
   }
-
   html += `
-    <button class="ctx-item" type="button" onclick="menuAction(() => openClipInStudio(${item.id}))">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
-      Inspect in Studio
-    </button>
+    <button class="ctx-item" type="button" onclick="menuAction(() => openClipInStudio(${item.id}))">Open in Studio</button>
     <div class="ctx-sep"></div>
-    <button class="ctx-item danger" type="button" onclick="menuAction(() => deleteItem(${item.id}))">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
-      Delete
-    </button>`;
+    <button class="ctx-item danger" type="button" onclick="menuAction(() => deleteItem(${item.id}))">Delete</button>`;
 
   ctxMenu.innerHTML = html;
   positionMenu(ev.currentTarget);
@@ -843,44 +1041,36 @@ function openGlobalMenu(ev) {
   const qMode = !!(appState && appState.queue_mode);
   const qLen = Number(appState?.queue_len || 0);
   ctxMenu.innerHTML = `
-    <button class="ctx-item" type="button" onclick="menuAction(() => openStudio())">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
-      Open Studio
-    </button>
-    <button class="ctx-item" type="button" onclick="menuAction(() => toggleQueueMode())">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/></svg>
-      ${qMode ? 'Turn Off Paste Queue' : 'Enable Paste Queue'}
-    </button>
-    ${qLen > 0 ? `<button class="ctx-item" type="button" onclick="menuAction(() => pasteNextQueue())">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
-      Paste Next (${qLen})
-    </button>` : ''}
+    <button class="ctx-item" type="button" onclick="menuAction(() => openStudio())">Open Studio</button>
+    <button class="ctx-item" type="button" onclick="menuAction(() => togglePreviewPane())">${showPreviewPane ? 'Hide Side Preview' : 'Show Side Preview'}</button>
+    <button class="ctx-item" type="button" onclick="menuAction(() => toggleQueueMode())">${qMode ? 'Turn Off Paste Queue' : 'Enable Paste Queue'}</button>
+    ${qLen > 0 ? `<button class="ctx-item" type="button" onclick="menuAction(() => pasteNextQueue())">Paste Next (${qLen})</button>` : ''}
     <div class="ctx-sep"></div>
-    <button class="ctx-item" type="button" onclick="menuAction(() => togglePause())">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
-      ${paused ? 'Resume Monitoring' : 'Pause Monitoring'}
-    </button>`;
+    <button class="ctx-item" type="button" onclick="menuAction(() => togglePause())">${paused ? 'Resume Monitoring' : 'Pause Monitoring'}</button>`;
   positionMenu(ev.currentTarget);
 }
 
-function menuAction(fn) {
-  closeCtxMenu();
-  fn();
-}
+function menuAction(fn) { closeCtxMenu(); fn(); }
 
 function scrollActiveIntoView() {
-  const el = listWrap.querySelector(`.clip-card[data-idx="${activeIdx}"]`);
+  const el = listWrap.querySelector(`.row-card[data-idx="${activeIdx}"]`);
   if (el) el.scrollIntoView({ block: 'nearest' });
 }
 
-function setActiveIdx(idx) {
+function selectIdx(idx) {
   if (!curItems.length) return;
   activeIdx = ((idx % curItems.length) + curItems.length) % curItems.length;
   document.getElementById('activeSlotBadge').textContent = String(Math.min(activeIdx + 1, 9));
-  listWrap.querySelectorAll('.clip-card').forEach(node => {
+  listWrap.querySelectorAll('.row-card').forEach(node => {
     node.classList.toggle('active', Number(node.dataset.idx) === activeIdx);
   });
   scrollActiveIntoView();
+  renderPreviewPane();
+}
+
+function onCardDblClick(idx) {
+  selectIdx(idx);
+  pasteActive(false);
 }
 
 function onSearchInput() {
@@ -906,12 +1096,12 @@ function setFilter(f) {
   fetchList();
 }
 
-async function onCardClick(idx) {
-  setActiveIdx(idx);
-  const item = curItems[idx];
-  if (!item) return;
-  if (item._isSnippet) await pasteSnippet(item.id);
-  else await pasteClip(item.id, false);
+async function togglePreviewPane() {
+  showPreviewPane = !showPreviewPane;
+  document.getElementById('splitBody').classList.toggle('list-only', !showPreviewPane);
+  document.getElementById('btnTogglePreview').classList.toggle('active', showPreviewPane);
+  await api('/api/win', 'POST', { action: 'popup_size', w: showPreviewPane ? 740 : 386, h: 472 }).catch(() => {});
+  if (showPreviewPane) renderPreviewPane();
 }
 
 function pasteActive(plain) {
@@ -942,6 +1132,7 @@ async function pasteSnippet(id) {
 async function togglePin(id, nextPinned) {
   try {
     await api(`/api/clips/${id}/pin`, 'POST', { pinned: !!nextPinned });
+    detailCache.delete(id);
     await fetchList();
     await refreshStateOnly();
   } catch (e) {}
@@ -951,22 +1142,20 @@ async function deleteItem(id) {
   try {
     if (curFilter === 'snippets') await api(`/api/snippets/${id}`, 'DELETE');
     else await api(`/api/clips/${id}`, 'DELETE');
+    detailCache.delete(id);
     await fetchList();
     await refreshStateOnly();
   } catch (e) {}
 }
 
 async function enqueueItem(id) {
-  try {
-    await api('/api/queue/enqueue', 'POST', { id });
-    await refreshStateOnly();
-  } catch (e) {}
+  try { await api('/api/queue/enqueue', 'POST', { id }); await refreshStateOnly(); } catch (e) {}
 }
 
 async function quickTransform(id, op, pasteNow) {
   try {
     const r = await api(`/api/clips/${id}/transform`, 'POST', { op, paste: !!pasteNow, save: true });
-    if (r && r.ok && !pasteNow) await fetchList();
+    if (r && r.ok && !pasteNow) { detailCache.delete(id); await fetchList(); }
   } catch (e) {}
 }
 
@@ -974,29 +1163,20 @@ async function togglePinWindow() {
   try {
     const r = await api('/api/win', 'POST', { action: 'popup_pin' });
     if (appState) appState.popup_pinned = !!r.pinned;
-    document.getElementById('btnPinWin').classList.toggle('pinned', !!r.pinned);
+    document.getElementById('btnPinWin').classList.toggle('active', !!r.pinned);
   } catch (e) {}
 }
 
 async function togglePause() {
-  try {
-    await api('/api/pause', 'POST', { paused: !(appState && appState.monitoring_paused) });
-    await refreshStateOnly();
-  } catch (e) {}
+  try { await api('/api/pause', 'POST', { paused: !(appState && appState.monitoring_paused) }); await refreshStateOnly(); } catch (e) {}
 }
 
 async function toggleQueueMode() {
-  try {
-    await api('/api/queue/toggle', 'POST', { enabled: !(appState && appState.queue_mode) });
-    await refreshStateOnly();
-  } catch (e) {}
+  try { await api('/api/queue/toggle', 'POST', { enabled: !(appState && appState.queue_mode) }); await refreshStateOnly(); } catch (e) {}
 }
 
 async function pasteNextQueue() {
-  try {
-    await api('/api/queue/paste_next', 'POST');
-    await refreshStateOnly();
-  } catch (e) {}
+  try { await api('/api/queue/paste_next', 'POST'); await refreshStateOnly(); } catch (e) {}
 }
 
 function openClipInStudio(id) {
@@ -1015,11 +1195,8 @@ function hidePopup() {
 
 window.addEventListener('keydown', e => {
   const key = e.key;
-  if ((e.ctrlKey || e.metaKey) && key.toLowerCase() === 'f') {
-    e.preventDefault();
-    focusSearch(true);
-    return;
-  }
+  if ((e.ctrlKey || e.metaKey) && key.toLowerCase() === 'f') { e.preventDefault(); focusSearch(true); return; }
+  if ((e.ctrlKey || e.metaKey) && key.toLowerCase() === 'p') { e.preventDefault(); togglePreviewPane(); return; }
   if (key === 'Escape') {
     e.preventDefault();
     if (ctxMenu.classList.contains('open')) { closeCtxMenu(); return; }
@@ -1027,8 +1204,8 @@ window.addEventListener('keydown', e => {
     hidePopup();
     return;
   }
-  if (key === 'ArrowDown') { e.preventDefault(); setActiveIdx(activeIdx + 1); return; }
-  if (key === 'ArrowUp') { e.preventDefault(); setActiveIdx(activeIdx - 1); return; }
+  if (key === 'ArrowDown') { e.preventDefault(); selectIdx(activeIdx + 1); return; }
+  if (key === 'ArrowUp') { e.preventDefault(); selectIdx(activeIdx - 1); return; }
   if ((e.ctrlKey || e.metaKey) && !e.altKey && key >= '1' && key <= '9') {
     e.preventDefault();
     const item = curItems[Number(key) - 1];
