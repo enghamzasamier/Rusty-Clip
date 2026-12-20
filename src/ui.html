@@ -1,0 +1,2698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>rusty clips</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #09090b;
+    --sidebar: #0e0e12;
+    --surface: #131317;
+    --surface-2: #1a1a20;
+    --surface-3: #23232b;
+    --border: #272731;
+    --border-soft: #1c1c23;
+    --text: #f5f5f7;
+    --text-2: #d4d4dc;
+    --muted: #92929f;
+    --dim: #5e5e69;
+    --amber: #ff6b22;
+    --amber-hi: #ff8a42;
+    --amber-soft: rgba(255, 107, 34, 0.14);
+    --amber-glow: rgba(255, 107, 34, 0.08);
+    --amber-border: rgba(255, 107, 34, 0.55);
+    --ivory: #f4f4f5;
+    --danger: #f04a4a;
+    --danger-soft: rgba(240, 74, 74, 0.16);
+    --ok: #22c55e;
+    --ok-soft: rgba(34, 197, 94, 0.14);
+    --warn: #e5a344;
+    --warn-soft: rgba(229, 163, 68, 0.14);
+    --radius: 12px;
+    --font-ui: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', 'Segoe UI', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%; overflow: hidden; background: var(--bg); color: var(--text);
+    font-family: var(--font-ui); font-size: 13px; -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+  input, textarea, select, .selectable { user-select: text; }
+  button, input, textarea, select { font-family: inherit; }
+
+  .num, .kbd, .stat-val, .badge-count, .mono-num { font-variant-numeric: tabular-nums; }
+
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #2c2c34; border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: #3b3b46; }
+
+  /* ── Custom 30px Window Titlebar ── */
+  .winbar {
+    height: 30px; background: var(--sidebar); border-bottom: 1px solid var(--border-soft);
+    display: flex; align-items: center; justify-content: flex-end; padding-right: 4px;
+    cursor: default; position: relative; z-index: 30;
+  }
+  .winbar-drag {
+    flex: 1; height: 100%; display: flex; align-items: center; gap: 10px; padding-left: 12px;
+  }
+  .winbar-tag {
+    font-size: 10px; font-family: var(--font-mono); color: var(--dim); letter-spacing: 0.06em;
+    pointer-events: none;
+  }
+  .winbar-enc {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 9.5px; font-family: var(--font-mono); color: #86efac;
+    background: rgba(34, 197, 94, 0.10); border: 1px solid rgba(34, 197, 94, 0.25);
+    padding: 1px 6px; border-radius: 99px; pointer-events: none;
+  }
+  .win-btn {
+    width: 38px; height: 26px; border: none; background: transparent; color: var(--muted);
+    display: grid; place-items: center; cursor: pointer; border-radius: 5px; transition: all 0.12s;
+  }
+  .win-btn:hover { background: var(--surface-3); color: var(--text); }
+  .win-btn.close:hover { background: #b91c1c; color: #fff; }
+
+  /* ── App Shell ── */
+  .shell {
+    display: grid; grid-template-columns: 264px 1fr;
+    height: calc(100vh - 30px);
+    background:
+      radial-gradient(ellipse 720px 360px at 0% 0%, rgba(255, 107, 34, 0.11), transparent 62%),
+      radial-gradient(ellipse 520px 300px at 100% 100%, rgba(255, 107, 34, 0.05), transparent 60%),
+      var(--bg);
+    transition: grid-template-columns 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .shell.focus-mode { grid-template-columns: 0px 1fr; }
+
+  /* ── LEFT SIDEBAR (264px) ── */
+  .sidebar {
+    background: rgba(14, 14, 18, 0.94); border-right: 1px solid var(--border-soft);
+    display: flex; flex-direction: column; overflow: hidden; min-width: 0;
+    transition: opacity 0.18s ease;
+  }
+  .shell.focus-mode .sidebar { opacity: 0; pointer-events: none; border-right-width: 0; }
+
+  .brand {
+    padding: 12px 14px 10px; display: flex; align-items: center; gap: 9px; flex-shrink: 0;
+  }
+  .brand-logo {
+    width: 26px; height: 26px; border-radius: 7px; object-fit: cover;
+    box-shadow: 0 0 14px rgba(255, 107, 34, 0.30);
+  }
+  .brand-word { font-size: 16px; font-weight: 800; letter-spacing: -0.03em; color: var(--ivory); white-space: nowrap; }
+  .brand-badge {
+    font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 99px;
+    background: rgba(255, 107, 34, 0.14); color: #ff9f66; border: 1px solid rgba(255, 107, 34, 0.30);
+    white-space: nowrap;
+  }
+
+  /* 2x2 View Tabs in Sidebar */
+  .sb-nav {
+    margin: 0 12px 10px; padding: 3px; border-radius: 10px;
+    background: var(--bg); border: 1px solid var(--border-soft);
+    display: grid; grid-template-columns: 1fr 1fr; gap: 3px; flex-shrink: 0;
+  }
+  .sb-nav-btn {
+    height: 28px; padding: 0 8px; border: 1px solid transparent; border-radius: 7px; background: transparent;
+    color: var(--muted); font-size: 11.5px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: space-between; gap: 5px;
+    transition: all 0.14s; white-space: nowrap;
+  }
+  .sb-nav-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.03); }
+  .sb-nav-btn.active {
+    background: var(--surface-2); color: var(--ivory);
+    border-color: rgba(255, 107, 34, 0.36);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  }
+  .sb-nav-lbl { display: inline-flex; align-items: center; gap: 5.5px; }
+  .badge-count {
+    font-family: var(--font-mono); font-size: 9.5px; font-weight: 700;
+    padding: 1px 5px; border-radius: 99px; background: var(--surface-3); color: var(--muted);
+  }
+  .badge-count.hot { background: var(--amber); color: #fff; }
+
+  .sb-search {
+    margin: 0 12px 9px; height: 33px; padding: 0 9px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 9px;
+    display: flex; align-items: center; gap: 7px; flex-shrink: 0;
+  }
+  .sb-search:focus-within { border-color: var(--amber-border); }
+  .sb-search input {
+    flex: 1; background: transparent; border: none; outline: none;
+    color: var(--text); font-size: 12px; min-width: 0;
+  }
+  .sb-search input::placeholder { color: var(--dim); }
+  .kbd {
+    font-size: 10px; font-family: var(--font-mono); color: var(--muted);
+    background: var(--surface-2); border: 1px solid var(--border);
+    padding: 1.5px 5.5px; border-radius: 5px; white-space: nowrap;
+  }
+  .kbd.clickable { cursor: pointer; transition: all 0.12s; }
+  .kbd.clickable:hover { border-color: var(--amber-border); color: var(--amber-hi); }
+
+  /* Category Chips */
+  .sb-chips {
+    padding: 0 12px 9px; display: flex; gap: 4.5px; flex-wrap: wrap; flex-shrink: 0;
+  }
+  .sb-chip {
+    height: 22px; padding: 0 8px; border-radius: 99px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--muted);
+    font-size: 10.5px; font-weight: 600; cursor: pointer; transition: all 0.12s;
+  }
+  .sb-chip:hover { color: var(--text); border-color: #3a3a46; }
+  .sb-chip.active {
+    background: var(--amber-soft); border-color: var(--amber-border); color: #ffab7a;
+  }
+
+  .sb-head {
+    padding: 2px 14px 6px; display: flex; align-items: center; justify-content: space-between;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: var(--muted); flex-shrink: 0;
+  }
+  .sb-head-link {
+    background: transparent; border: none; color: var(--amber-hi); font-size: 10.5px; font-weight: 600;
+    cursor: pointer; display: none;
+  }
+  .sb-head-link.show { display: inline-block; }
+
+  /* Source Apps List */
+  .apps-list {
+    flex: 1; overflow-y: auto; padding: 0 10px 8px;
+    display: flex; flex-direction: column; gap: 3px; min-height: 0;
+  }
+  .app-row {
+    width: 100%; border: 1px solid transparent; background: transparent;
+    border-radius: 8px; padding: 6px 8px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    cursor: pointer; color: var(--text-2); transition: all 0.12s; text-align: left;
+  }
+  .app-row:hover { background: var(--surface); border-color: var(--border-soft); color: #fff; }
+  .app-row.active {
+    background: linear-gradient(180deg, rgba(255, 107, 34, 0.14), rgba(255, 107, 34, 0.05));
+    border-color: rgba(255, 107, 34, 0.45); color: #fff;
+  }
+  .app-row-left { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; }
+  .app-row-name {
+    font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .app-row-cnt {
+    font-family: var(--font-mono); font-size: 10px; color: var(--muted);
+    background: var(--surface-2); border: 1px solid var(--border);
+    padding: 1px 6px; border-radius: 99px; flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .app-row.active .app-row-cnt {
+    border-color: var(--amber-border); color: #ffb98a; background: var(--amber-soft);
+  }
+  .apps-empty {
+    padding: 14px 8px; font-size: 11px; color: var(--dim); text-align: center; line-height: 1.45;
+  }
+
+  /* Sidebar Footer */
+  .sb-foot {
+    padding: 9px 11px 11px; border-top: 1px solid var(--border-soft);
+    display: flex; flex-direction: column; gap: 5px; flex-shrink: 0;
+  }
+  .rv-mascot-card {
+    display: flex; align-items: center; gap: 9px; padding: 7px 9px; margin-bottom: 3px;
+    border-radius: 10px;
+    background: linear-gradient(145deg, rgba(255, 107, 34, 0.09), rgba(18, 18, 22, 0.92));
+    border: 1px solid rgba(255, 107, 34, 0.24);
+    cursor: pointer; transition: all 0.16s ease;
+  }
+  .rv-mascot-card:hover { border-color: var(--amber-border); transform: translateY(-1px); }
+  .rv-mascot-card.paused {
+    border-color: rgba(229, 163, 68, 0.45);
+    background: linear-gradient(145deg, rgba(229, 163, 68, 0.11), rgba(18, 18, 22, 0.92));
+  }
+  .rv-mascot-avatar {
+    width: 40px; height: 40px; border-radius: 10px; background: #0b0b0e; flex-shrink: 0;
+    display: grid; place-items: center; overflow: hidden;
+    border: 1px solid rgba(255, 107, 34, 0.28);
+    box-shadow: 0 0 14px rgba(255, 107, 34, 0.16);
+  }
+  .rv-mascot-avatar img { width: 34px; height: 34px; object-fit: contain; mix-blend-mode: lighten; }
+  .rv-mascot-meta { min-width: 0; flex: 1; }
+  .rv-mascot-meta strong { display: block; font-size: 11.4px; color: #fff; font-weight: 700; }
+  .rv-mascot-meta span { display: block; font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .sb-action {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 8px; border-radius: 7px; border: 1px solid transparent; background: transparent;
+    color: var(--muted); font-size: 11.5px; font-weight: 500;
+    cursor: pointer; transition: all 0.12s;
+  }
+  .sb-action:hover { background: var(--surface-2); color: var(--text); }
+  .sb-action.warn-on {
+    background: var(--warn-soft); border-color: rgba(229, 163, 68, 0.40); color: #f6cc84;
+  }
+  .sb-action-left { display: inline-flex; align-items: center; gap: 7.5px; }
+
+  /* ── MAIN WORKSPACE ── */
+  .main { display: flex; flex-direction: column; overflow: hidden; min-width: 0; position: relative; }
+
+  .status-strip {
+    padding: 6px 18px; font-size: 11.5px; display: none; align-items: center; justify-content: space-between;
+    background: rgba(255, 107, 34, 0.11); border-bottom: 1px solid rgba(255, 107, 34, 0.28); color: #ffd0b0;
+    flex-shrink: 0;
+  }
+  .status-strip.show { display: flex; }
+  .status-strip.err { background: rgba(240, 74, 74, 0.15); border-bottom-color: rgba(240, 74, 74, 0.35); color: #fecaca; }
+  .status-strip.ok { background: rgba(34, 197, 94, 0.13); border-bottom-color: rgba(34, 197, 94, 0.34); color: #bbf7d0; }
+
+  .view-panel { flex: 1; display: none; flex-direction: column; overflow: hidden; min-height: 0; }
+  .view-panel.active { display: flex; }
+
+  /* Shared Buttons & Controls */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px;
+    border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2);
+    color: var(--text-2); font-size: 11.8px; font-weight: 600;
+    cursor: pointer; transition: all 0.13s; white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { background: var(--surface-3); color: var(--text); border-color: #3a3a46; }
+  .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .btn-primary {
+    border: 1px solid rgba(255, 160, 96, 0.42);
+    background: linear-gradient(180deg, #ff8538 0%, #ed5411 100%);
+    color: #fff; font-weight: 700;
+    box-shadow: 0 6px 18px rgba(255, 107, 34, 0.28);
+  }
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.07); }
+  .btn-ivory { background: var(--ivory); color: #111114; border-color: var(--ivory); font-weight: 700; }
+  .btn-ivory:hover:not(:disabled) { background: #e4e4e7; color: #111114; }
+  .btn-danger {
+    background: var(--danger-soft); border-color: rgba(240, 74, 74, 0.45); color: #fecaca;
+  }
+  .btn-danger:hover:not(:disabled) { background: rgba(240, 74, 74, 0.28); color: #fff; }
+  .btn-amber-soft {
+    background: var(--amber-soft); border-color: var(--amber-border); color: #ffb98a;
+  }
+  .btn-amber-soft:hover:not(:disabled) { background: rgba(255, 107, 34, 0.24); color: #fff; }
+  .btn-sm { height: 26px; padding: 0 9px; font-size: 11px; border-radius: 7px; }
+
+  .icon-btn {
+    width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--muted); display: grid; place-items: center;
+    cursor: pointer; transition: all 0.14s; flex-shrink: 0;
+  }
+  .icon-btn:hover { background: var(--surface-3); color: var(--text); }
+  .icon-btn.active { border-color: var(--amber-border); color: var(--amber-hi); background: var(--amber-soft); }
+
+  /* Topbar inside Views */
+  .topbar {
+    min-height: 50px; padding: 7px 16px; background: rgba(14, 14, 18, 0.90);
+    border-bottom: 1px solid var(--border-soft);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .tb-left, .tb-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .view-heading { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; color: var(--ivory); }
+  .view-sub { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .filter-pill-tag {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 8px; border-radius: 99px;
+    background: var(--amber-soft); border: 1px solid var(--amber-border);
+    color: #ffb98a; font-size: 11px; font-weight: 600;
+  }
+  .filter-pill-tag button {
+    border: none; background: transparent; color: inherit; cursor: pointer; display: grid; place-items: center;
+  }
+
+  /* ── CLIPS MASTER-DETAIL SPLIT ── */
+  .clips-workspace {
+    flex: 1; padding: 12px 14px 14px; display: flex; gap: 0; overflow: hidden; min-height: 0;
+  }
+  .pane {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    display: flex; flex-direction: column; overflow: hidden; min-width: 280px; min-height: 0;
+  }
+  #clipsLeftPane { flex: 0 0 var(--clips-split, 44%); }
+  #clipsRightPane { flex: 1 1 0; }
+  .split-handle {
+    width: 12px; flex-shrink: 0; cursor: col-resize; display: flex; align-items: center; justify-content: center;
+  }
+  .split-handle::after {
+    content: ""; width: 3px; height: 38px; border-radius: 99px;
+    background: var(--border); transition: background 0.14s, height 0.14s;
+  }
+  .split-handle:hover::after, .split-handle.dragging::after {
+    background: var(--amber); height: 64px; box-shadow: 0 0 12px rgba(255, 107, 34, 0.45);
+  }
+
+  .pane-head {
+    padding: 10px 13px; border-bottom: 1px solid var(--border-soft);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
+  }
+  .pane-title { font-size: 12.5px; font-weight: 700; color: var(--ivory); }
+
+  /* Clips Master List */
+  .clips-list {
+    flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 5px; min-height: 0;
+  }
+  .c-item {
+    padding: 9px 10px; border-radius: 10px; cursor: pointer;
+    border: 1px solid var(--border-soft); background: rgba(11, 11, 15, 0.55);
+    display: flex; flex-direction: column; gap: 5px; transition: all 0.12s;
+  }
+  .c-item:hover { background: var(--surface-2); border-color: rgba(255, 255, 255, 0.13); }
+  .c-item.active {
+    background: linear-gradient(180deg, rgba(255, 107, 34, 0.14), rgba(255, 107, 34, 0.05));
+    border-color: var(--amber-border);
+    box-shadow: inset 3px 0 0 var(--amber);
+  }
+  .c-item.compact { padding: 6px 9px; gap: 3px; }
+  .c-item.compact .c-item-tags { display: none; }
+
+  .c-item-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .c-item-badges { display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .kind-pill {
+    font-family: var(--font-mono); font-size: 9px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.05em; padding: 1.5px 6px; border-radius: 5px;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2);
+  }
+  .kind-pill.k-url { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.35); background: rgba(56, 189, 248, 0.10); }
+  .kind-pill.k-code { color: #c4b5fd; border-color: rgba(167, 139, 250, 0.35); background: rgba(167, 139, 250, 0.10); }
+  .kind-pill.k-json { color: #fcd34d; border-color: rgba(245, 158, 11, 0.35); background: rgba(245, 158, 11, 0.10); }
+  .kind-pill.k-color { color: #f9a8d4; border-color: rgba(244, 114, 182, 0.35); background: rgba(244, 114, 182, 0.10); }
+  .kind-pill.k-image { color: #86efac; border-color: rgba(34, 197, 94, 0.35); background: rgba(34, 197, 94, 0.10); }
+  .kind-pill.k-files { color: #ffba8c; border-color: rgba(255, 107, 34, 0.36); background: rgba(255, 107, 34, 0.11); }
+
+  .c-item-body { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .c-item-thumb {
+    width: 38px; height: 30px; border-radius: 6px; overflow: hidden; flex-shrink: 0;
+    border: 1px solid var(--border); background: #0c0c10; display: grid; place-items: center;
+  }
+  .c-item-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .c-item-swatch {
+    width: 24px; height: 24px; border-radius: 6px; flex-shrink: 0;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+  }
+  .c-item-preview {
+    flex: 1; min-width: 0; font-size: 12px; color: var(--text); line-height: 1.42;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden; word-break: break-word; unicode-bidi: plaintext;
+  }
+  .c-item.compact .c-item-preview { -webkit-line-clamp: 1; }
+  .c-item-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    font-size: 10px; color: var(--muted); font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+  }
+  .c-item-tags { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .tag-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 10px; font-weight: 600; padding: 1.5px 7px; border-radius: 99px;
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text-2);
+    cursor: pointer;
+  }
+  .tag-pill:hover { border-color: var(--amber-border); color: #fff; }
+  .tag-pill .tag-x {
+    border: none; background: transparent; color: var(--muted); cursor: pointer;
+    display: inline-grid; place-items: center; padding: 0;
+  }
+  .tag-pill .tag-x:hover { color: #fca5a5; }
+
+  /* Clips Detail Pane */
+  .detail-scroll {
+    flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 13px; min-height: 0;
+  }
+  .detail-meta-grid {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding-bottom: 10px; border-bottom: 1px solid var(--border-soft);
+  }
+  .detail-meta-left { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+  .detail-src-title {
+    font-size: 14px; font-weight: 700; color: var(--ivory);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; unicode-bidi: plaintext;
+  }
+  .detail-sub {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    font-size: 11px; color: var(--muted); font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+  }
+  .detail-toolbar {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  }
+
+  /* Rich Detail Modules */
+  .rich-card {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .color-studio {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  }
+  .color-hero-swatch {
+    width: 76px; height: 76px; border-radius: 12px; flex-shrink: 0;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    display: grid; place-items: center; font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+  .color-formats { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 6px; }
+  .color-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 5px 9px; border-radius: 7px; background: var(--surface); border: 1px solid var(--border-soft);
+  }
+  .color-row code { font-family: var(--font-mono); font-size: 11.5px; color: var(--ivory); font-variant-numeric: tabular-nums; }
+
+  .image-viewer {
+    display: flex; flex-direction: column; gap: 9px;
+  }
+  .image-stage {
+    max-height: 360px; overflow: auto; border-radius: 9px;
+    border: 1px solid var(--border);
+    background-color: #0b0b0f;
+    background-image:
+      linear-gradient(45deg, #15151c 25%, transparent 25%),
+      linear-gradient(-45deg, #15151c 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #15151c 75%),
+      linear-gradient(-45deg, transparent 75%, #15151c 75%);
+    background-size: 14px 14px;
+    display: grid; place-items: center; padding: 12px;
+  }
+  .image-stage img { max-width: 100%; max-height: 330px; object-fit: contain; border-radius: 4px; }
+  .image-stage.actual img { max-width: none; max-height: none; }
+
+  .files-viewer { display: flex; flex-direction: column; gap: 6px; }
+  .file-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 7px 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border-soft);
+  }
+  .file-item-path { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
+  .file-item-name { font-size: 12px; font-weight: 700; color: var(--ivory); word-break: break-all; }
+  .file-item-dir { font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); word-break: break-all; }
+
+  /* Format Tabs + Inline Editor */
+  .editor-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .seg-tabs {
+    display: inline-flex; padding: 2px; border-radius: 8px;
+    background: var(--bg); border: 1px solid var(--border); gap: 2px;
+  }
+  .seg-tab {
+    height: 24px; padding: 0 9px; border: none; border-radius: 6px;
+    background: transparent; color: var(--muted); font-size: 11px; font-weight: 600;
+    cursor: pointer; transition: all 0.12s;
+  }
+  .seg-tab.active { background: var(--surface-2); color: var(--ivory); }
+
+  .clip-editor {
+    width: 100%; min-height: 200px; flex: 1; resize: vertical;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 11px 13px; color: var(--text); font-size: 12.8px; line-height: 1.62;
+    outline: none; unicode-bidi: plaintext;
+  }
+  .clip-editor:focus { border-color: var(--amber-border); }
+  .clip-editor.mono { font-family: var(--font-mono); font-size: 12px; }
+
+  /* Quick Transform Bar */
+  .tx-box {
+    background: var(--bg); border: 1px solid var(--border-soft); border-radius: 10px;
+    padding: 9px 11px; display: flex; flex-direction: column; gap: 7px;
+  }
+  .tx-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
+  }
+  .tx-grid { display: flex; flex-wrap: wrap; gap: 5px; }
+  .tx-pill {
+    height: 25px; padding: 0 9px; border-radius: 7px;
+    border: 1px solid var(--border); background: var(--surface-2);
+    color: var(--text-2); font-family: var(--font-mono); font-size: 10.8px; font-weight: 600;
+    cursor: pointer; transition: all 0.12s;
+  }
+  .tx-pill:hover { border-color: var(--amber-border); background: var(--amber-soft); color: #fff; }
+
+  /* Tags Manager */
+  .tags-box {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    padding: 9px 11px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border-soft);
+  }
+  .tag-input {
+    height: 24px; width: 120px; padding: 0 8px; border-radius: 99px;
+    border: 1px dashed var(--border); background: transparent;
+    color: var(--text); font-size: 11px; outline: none;
+  }
+  .tag-input:focus { border-style: solid; border-color: var(--amber-border); background: var(--surface); }
+
+  /* ── QUEUE VIEW ── */
+  .page-scroll {
+    flex: 1; overflow-y: auto; padding: 18px 22px 24px;
+    display: flex; flex-direction: column; gap: 14px; min-height: 0;
+  }
+  .queue-banner {
+    padding: 13px 16px; border-radius: 12px;
+    background: linear-gradient(135deg, rgba(255, 107, 34, 0.11), rgba(19, 19, 23, 0.96) 55%);
+    border: 1px solid rgba(255, 107, 34, 0.28);
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  }
+  .queue-list { display: flex; flex-direction: column; gap: 8px; }
+  .q-card {
+    padding: 11px 14px; border-radius: 11px; background: var(--surface); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .q-card.next-up {
+    border-color: var(--amber-border);
+    background: linear-gradient(180deg, rgba(255, 107, 34, 0.10), rgba(19, 19, 23, 0.95));
+  }
+  .q-idx {
+    min-width: 30px; height: 30px; border-radius: 8px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    font-family: var(--font-mono); font-size: 12px; font-weight: 800; color: var(--muted);
+    display: grid; place-items: center; flex-shrink: 0; font-variant-numeric: tabular-nums;
+  }
+  .q-card.next-up .q-idx {
+    background: var(--amber-soft); border-color: var(--amber-border); color: #ffb98a;
+  }
+  .q-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .q-preview {
+    font-size: 12.5px; color: var(--ivory); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    unicode-bidi: plaintext;
+  }
+  .q-meta { font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .q-ctrls { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+
+  /* ── SNIPPETS VIEW ── */
+  .snip-split { flex: 1; padding: 14px; display: flex; gap: 12px; overflow: hidden; min-height: 0; }
+  .snip-list-pane {
+    width: 340px; flex-shrink: 0; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); display: flex; flex-direction: column; overflow: hidden;
+  }
+  .snip-editor-pane {
+    flex: 1; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); display: flex; flex-direction: column; overflow: hidden; min-width: 0;
+  }
+  .snip-search {
+    margin: 10px 11px 6px; height: 32px; padding: 0 9px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    display: flex; align-items: center; gap: 7px; flex-shrink: 0;
+  }
+  .snip-search input {
+    flex: 1; background: transparent; border: none; outline: none; color: var(--text); font-size: 12px;
+  }
+  .snip-list { flex: 1; overflow-y: auto; padding: 6px 8px 10px; display: flex; flex-direction: column; gap: 5px; }
+  .snip-card {
+    padding: 9px 10px; border-radius: 9px; border: 1px solid var(--border-soft);
+    background: rgba(11, 11, 15, 0.55); cursor: pointer; display: flex; flex-direction: column; gap: 4px;
+    transition: all 0.12s;
+  }
+  .snip-card:hover { background: var(--surface-2); border-color: rgba(255, 255, 255, 0.12); }
+  .snip-card.active {
+    background: linear-gradient(180deg, rgba(255, 107, 34, 0.14), rgba(255, 107, 34, 0.05));
+    border-color: var(--amber-border);
+  }
+  .snip-body-wrap { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .form-row-3 { display: grid; grid-template-columns: 1.4fr 1fr 0.8fr; gap: 10px; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 11px; font-weight: 600; color: var(--muted); }
+  .inp, .field select {
+    height: 33px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); font-size: 12px; outline: none;
+  }
+  .inp:focus, .field select:focus { border-color: var(--amber-border); }
+  .macro-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .macro-chip {
+    height: 24px; padding: 0 8px; border-radius: 6px;
+    border: 1px solid var(--amber-border); background: var(--amber-soft);
+    color: #ffc299; font-family: var(--font-mono); font-size: 10.8px; font-weight: 600;
+    cursor: pointer; transition: all 0.12s;
+  }
+  .macro-chip:hover { background: rgba(255, 107, 34, 0.25); color: #fff; }
+  .snip-textarea {
+    width: 100%; min-height: 155px; resize: vertical;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; color: var(--text); font-family: var(--font-mono); font-size: 12px; line-height: 1.6;
+    outline: none; unicode-bidi: plaintext;
+  }
+  .snip-textarea:focus { border-color: var(--amber-border); }
+  .macro-preview {
+    padding: 10px 12px; border-radius: 9px; background: #0c0c10; border: 1px solid var(--border);
+    color: var(--text-2); font-size: 12px; line-height: 1.55; white-space: pre-wrap; word-break: break-word;
+    unicode-bidi: plaintext; min-height: 54px;
+  }
+
+  /* ── SETTINGS & VAULT VIEW ── */
+  .settings-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start;
+  }
+  .s-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 15px 16px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .s-card h3 { font-size: 13.5px; font-weight: 700; color: var(--ivory); }
+  .s-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 7px 0; border-bottom: 1px solid var(--border-soft);
+  }
+  .s-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .s-row-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .s-row-title { font-size: 12.2px; font-weight: 600; color: var(--text); }
+  .s-row-desc { font-size: 10.8px; color: var(--muted); }
+
+  /* Pill Switch */
+  .sw {
+    width: 34px; height: 19px; border-radius: 99px; background: #262632;
+    border: 1px solid #383844; position: relative; transition: all 0.16s; flex-shrink: 0; cursor: pointer;
+  }
+  .sw::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px;
+    border-radius: 50%; background: #b4b4c4; transition: all 0.16s;
+  }
+  .sw.on { background: var(--amber); border-color: var(--amber-hi); box-shadow: 0 0 12px rgba(255, 107, 34, 0.36); }
+  .sw.on::after { left: 17px; background: #fff; }
+
+  .seg-choice {
+    display: inline-flex; padding: 2px; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); gap: 2px;
+  }
+  .seg-choice button {
+    height: 25px; padding: 0 10px; border: none; border-radius: 6px;
+    background: transparent; color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .seg-choice button.active {
+    background: var(--amber-soft); color: #ffb98a; border: 1px solid var(--amber-border);
+  }
+
+  .vault-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+  }
+  .v-stat {
+    padding: 9px 11px; border-radius: 9px; background: var(--bg); border: 1px solid var(--border-soft);
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .v-stat-lbl { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .v-stat-val {
+    font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--ivory);
+    font-variant-numeric: tabular-nums; word-break: break-all;
+  }
+
+  .blacklist-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .proc-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 8px; border-radius: 7px; background: var(--bg); border: 1px solid var(--border);
+    font-family: var(--font-mono); font-size: 11px; color: var(--text-2);
+  }
+  .proc-chip button {
+    border: none; background: transparent; color: var(--muted); cursor: pointer; display: grid; place-items: center;
+  }
+  .proc-chip button:hover { color: #fca5a5; }
+
+  /* Empty States */
+  .empty {
+    margin: auto; padding: 36px 22px; text-align: center;
+    display: flex; flex-direction: column; align-items: center; gap: 10px; color: var(--muted);
+  }
+  .empty-orb {
+    width: 60px; height: 60px; border-radius: 17px; background: #0c0c10;
+    border: 1px solid rgba(255, 107, 34, 0.25); box-shadow: 0 0 24px rgba(255, 107, 34, 0.14);
+    display: grid; place-items: center; overflow: hidden;
+  }
+  .empty-orb img { width: 52px; height: 52px; object-fit: contain; mix-blend-mode: lighten; }
+  .empty strong { font-size: 14px; color: var(--ivory); }
+  .empty p { font-size: 12px; max-width: 340px; line-height: 1.5; }
+
+  /* Modals & Command Palette */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(8px);
+    display: none; place-items: center; z-index: 60;
+  }
+  .modal-bg.open { display: grid; }
+  .modal {
+    width: min(440px, 92vw); background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.68);
+  }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; }
+  .modal-head h2 { font-size: 15px; font-weight: 700; color: var(--ivory); }
+
+  .cmd-bg { align-items: start; padding-top: 9vh; z-index: 80; }
+  .cmd-box {
+    width: min(620px, 92vw); background: rgba(19, 19, 24, 0.97);
+    border: 1px solid rgba(255, 107, 34, 0.36); border-radius: 14px; overflow: hidden;
+    box-shadow: 0 28px 72px rgba(0, 0, 0, 0.75), 0 0 32px rgba(255, 107, 34, 0.14);
+    display: flex; flex-direction: column; max-height: 74vh;
+  }
+  .cmd-input-row {
+    display: flex; align-items: center; gap: 10px; padding: 12px 15px; border-bottom: 1px solid var(--border);
+  }
+  .cmd-input-row input {
+    flex: 1; background: transparent; border: none; outline: none; color: var(--ivory); font-size: 13.5px;
+  }
+  .cmd-results { overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 4px; max-height: 54vh; }
+  .cmd-sec { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: var(--dim); padding: 6px 8px 3px; text-transform: uppercase; }
+  .cmd-item {
+    padding: 8px 11px; border-radius: 9px; border: 1px solid transparent;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer;
+  }
+  .cmd-item:hover, .cmd-item.active { background: var(--surface-2); border-color: rgba(255, 107, 34, 0.40); }
+  .cmd-item-main { min-width: 0; flex: 1; }
+  .cmd-item-title { font-size: 12.5px; font-weight: 600; color: var(--ivory); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cmd-item-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cmd-foot {
+    padding: 8px 14px; border-top: 1px solid var(--border-soft); background: var(--sidebar);
+    display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; color: var(--dim);
+  }
+
+  @media (max-width: 1020px) {
+    .settings-grid { grid-template-columns: 1fr; }
+    .form-row-3 { grid-template-columns: 1fr; }
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- CUSTOM 30PX WINDOW CHROME -->
+<div class="winbar">
+  <div class="winbar-drag" onmousedown="api('/api/win','POST',{action:'drag'})" ondblclick="api('/api/win','POST',{action:'max'})">
+    <span class="winbar-tag">RUSTY CLIPS STUDIO</span>
+    <span class="winbar-enc" id="winbarEnc">
+      <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      <span id="winbarEncTxt">AES-256-GCM</span>
+    </span>
+  </div>
+  <button class="win-btn" type="button" title="Switch to Quick Picker" onclick="switchToPicker()">
+    <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="1.5" width="9" height="9" rx="1.6"/><rect x="5.5" y="5.5" width="3.5" height="3.5" rx="0.6" fill="currentColor" stroke="none"/></svg>
+  </button>
+  <button class="win-btn" type="button" title="Minimize" onclick="api('/api/win','POST',{action:'min'})">
+    <svg width="11" height="11" viewBox="0 0 12 12"><line x1="1.5" y1="6" x2="10.5" y2="6" stroke="currentColor" stroke-width="1.4"/></svg>
+  </button>
+  <button class="win-btn" type="button" title="Maximize" onclick="api('/api/win','POST',{action:'max'})">
+    <svg width="10" height="10" viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+  </button>
+  <button class="win-btn close" type="button" title="Hide to Tray" onclick="api('/api/win','POST',{action:'hide'})">
+    <svg width="11" height="11" viewBox="0 0 12 12"><path d="M2.2 2.2L9.8 9.8M9.8 2.2L2.2 9.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+  </button>
+</div>
+
+<div class="shell" id="appShell">
+  <!-- LEFT SIDEBAR (264px) -->
+  <aside class="sidebar">
+    <div class="brand">
+      <img class="brand-logo" src="/assets/logo.png" alt="rusty clips" onerror="this.style.display='none'" />
+      <span class="brand-word">rusty clips</span>
+      <span class="brand-badge">Studio</span>
+    </div>
+
+    <nav class="sb-nav" aria-label="Primary sections">
+      <button class="sb-nav-btn active" id="tabClips" type="button" onclick="setView('clips')">
+        <span class="sb-nav-lbl">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/></svg>
+          Clips
+        </span>
+        <span class="badge-count" id="sbClipsCount">0</span>
+      </button>
+      <button class="sb-nav-btn" id="tabQueue" type="button" onclick="setView('queue')">
+        <span class="sb-nav-lbl">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>
+          Queue
+        </span>
+        <span class="badge-count" id="sbQueueCount">0</span>
+      </button>
+      <button class="sb-nav-btn" id="tabSnippets" type="button" onclick="setView('snippets')">
+        <span class="sb-nav-lbl">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          Snippets
+        </span>
+        <span class="badge-count" id="sbSnipCount">0</span>
+      </button>
+      <button class="sb-nav-btn" id="tabSettings" type="button" onclick="setView('settings')">
+        <span class="sb-nav-lbl">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+          Settings
+        </span>
+      </button>
+    </nav>
+
+    <div class="sb-search">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#6b6b76" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input type="text" id="sbSearch" dir="auto" autocomplete="off" placeholder="Filter clips..." oninput="onClipSearchInput()" />
+      <span class="kbd clickable" title="Command Palette (Ctrl+K)" onclick="openCmdPalette()">Ctrl+K</span>
+    </div>
+
+    <div class="sb-chips" id="sbChips">
+      <button class="sb-chip active" data-filter="all" type="button" onclick="setClipFilter('all')">All</button>
+      <button class="sb-chip" data-filter="pinned" type="button" onclick="setClipFilter('pinned')">Pinned</button>
+      <button class="sb-chip" data-filter="text" type="button" onclick="setClipFilter('text')">Text</button>
+      <button class="sb-chip" data-filter="images" type="button" onclick="setClipFilter('images')">Images</button>
+      <button class="sb-chip" data-filter="code" type="button" onclick="setClipFilter('code')">Code</button>
+      <button class="sb-chip" data-filter="links" type="button" onclick="setClipFilter('links')">Links</button>
+      <button class="sb-chip" data-filter="files" type="button" onclick="setClipFilter('files')">Files</button>
+      <button class="sb-chip" data-filter="colors" type="button" onclick="setClipFilter('colors')">Colors</button>
+      <button class="sb-chip" data-filter="json" type="button" onclick="setClipFilter('json')">JSON</button>
+    </div>
+
+    <div class="sb-head">
+      <span>SOURCE APPS</span>
+      <button class="sb-head-link" id="btnClearAppFilter" type="button" onclick="setAppFilter('')">Clear</button>
+    </div>
+    <div class="apps-list" id="sourceAppsList"></div>
+
+    <div class="sb-foot">
+      <div class="rv-mascot-card" id="sbMascot" title="Inspect AES-256-GCM Vault &amp; Security" onclick="setView('settings')">
+        <div class="rv-mascot-avatar">
+          <img src="/assets/mascot.png" alt="Rusty" />
+        </div>
+        <div class="rv-mascot-meta">
+          <strong id="mascotVaultTitle">AES-256-GCM Vault</strong>
+          <span id="mascotVaultSub">Windows CredMgr</span>
+        </div>
+      </div>
+      <button class="sb-action" id="btnSbPause" type="button" onclick="togglePause()">
+        <span class="sb-action-left">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+          <span id="sbPauseLbl">Pause Monitoring</span>
+        </span>
+        <span class="kbd" id="sbPausePill">LIVE</span>
+      </button>
+      <button class="sb-action" type="button" onclick="api('/api/win','POST',{action:'hide'})">
+        <span class="sb-action-left">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16"/></svg>
+          Minimize to Tray
+        </span>
+        <span class="kbd">Ctrl+T</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="main">
+    <div class="status-strip" id="statusStrip">
+      <span id="stripText" dir="auto"></span>
+      <button class="icon-btn" style="width:22px;height:22px;border:none;background:transparent" type="button" onclick="hideStrip()">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <!-- VIEW: CLIPS (MASTER-DETAIL) -->
+    <section class="view-panel active" id="viewClips">
+      <header class="topbar">
+        <div class="tb-left">
+          <button class="icon-btn" id="btnFocusMode" type="button" title="Toggle Sidebar (Ctrl+\)" onclick="toggleFocusMode()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+          </button>
+          <span class="view-heading">Clipboard Vault</span>
+          <span class="view-sub" id="clipsSummarySub">0 items</span>
+          <span class="filter-pill-tag hidden" id="activeAppChip">
+            <span id="activeAppTxt"></span>
+            <button type="button" title="Clear app filter" onclick="setAppFilter('')">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </span>
+          <span class="filter-pill-tag hidden" id="activeTagChip">
+            <span id="activeTagTxt"></span>
+            <button type="button" title="Clear tag filter" onclick="setTagFilter('')">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </span>
+        </div>
+        <div class="tb-right">
+          <button class="btn btn-sm" id="btnDensity" type="button" onclick="toggleCompactMode()">Comfy</button>
+          <button class="btn btn-sm" id="btnTopQueue" type="button" onclick="setView('queue')">
+            <span>Queue</span>
+            <span class="badge-count" id="topQueueBadge">0</span>
+          </button>
+          <button class="btn btn-sm btn-danger" type="button" onclick="confirmClearUnpinned()">Clear Unpinned</button>
+        </div>
+      </header>
+
+      <div class="clips-workspace" id="clipsSplitContainer">
+        <!-- Master List -->
+        <section class="pane" id="clipsLeftPane">
+          <div class="pane-head">
+            <span class="pane-title">Captured Clips</span>
+            <span class="view-sub" id="clipsListMeta">0 shown</span>
+          </div>
+          <div class="clips-list" id="clipsList"></div>
+        </section>
+
+        <div class="split-handle" id="clipsSplitHandle" title="Drag to resize · Double-click to reset"></div>
+
+        <!-- Detail Preview & Editor -->
+        <section class="pane" id="clipsRightPane">
+          <div class="pane-head">
+            <span class="pane-title">Inspector &amp; Editor</span>
+            <span class="view-sub" id="detailDirtyHint"></span>
+          </div>
+          <div class="detail-scroll" id="clipDetailPane"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- VIEW: PASTE QUEUE -->
+    <section class="view-panel" id="viewQueue">
+      <header class="topbar">
+        <div class="tb-left">
+          <span class="view-heading">Paste Queue</span>
+          <span class="view-sub" id="queueStatusSub">0 queued items</span>
+        </div>
+        <div class="tb-right">
+          <button class="btn" id="btnQueueMode" type="button" onclick="toggleQueueMode()">
+            <span id="queueModeLbl">Queue Mode: OFF</span>
+          </button>
+          <button class="btn btn-primary" id="btnPasteNext" type="button" onclick="pasteNextQueue()">
+            <span>Paste Next</span>
+            <span class="kbd" style="background:rgba(0,0,0,0.28);border-color:rgba(255,255,255,0.25);color:#fff">Ctrl+Shift+Q</span>
+          </button>
+          <button class="btn btn-danger" id="btnClearQueue" type="button" onclick="clearQueue()">Clear Queue</button>
+        </div>
+      </header>
+      <div class="page-scroll">
+        <div class="queue-banner">
+          <div>
+            <strong style="font-size:13.5px;color:var(--ivory)">Sequential FIFO Paste Stack</strong>
+            <p style="font-size:11.8px;color:var(--muted);margin-top:3px">
+              When Queue Mode is ON, every copied item joins this stack automatically. Or click <span class="kbd">+Q</span> on any clip, then press <span class="kbd">Ctrl+Shift+Q</span> to paste items one by one.
+            </p>
+          </div>
+          <div class="sw" id="swQueueBig" onclick="toggleQueueMode()"></div>
+        </div>
+        <div class="queue-list" id="queueList"></div>
+      </div>
+    </section>
+
+    <!-- VIEW: SNIPPETS -->
+    <section class="view-panel" id="viewSnippets">
+      <header class="topbar">
+        <div class="tb-left">
+          <span class="view-heading">Snippets &amp; Macros</span>
+          <span class="view-sub" id="snippetsSub">0 snippets</span>
+        </div>
+        <div class="tb-right">
+          <button class="btn btn-primary" type="button" onclick="newSnippet()">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            New Snippet
+          </button>
+        </div>
+      </header>
+      <div class="snip-split">
+        <section class="snip-list-pane">
+          <div class="snip-search">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#6b6b76" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="text" id="snippetSearch" dir="auto" placeholder="Search snippets..." oninput="onSnippetSearch()" />
+          </div>
+          <div class="snip-list" id="snippetsList"></div>
+        </section>
+
+        <section class="snip-editor-pane">
+          <div class="pane-head">
+            <span class="pane-title" id="snipEditorTitle">New Snippet</span>
+            <div style="display:flex;gap:6px;align-items:center">
+              <button class="btn btn-sm" id="btnSnipCopy" type="button" onclick="copyCurrentSnippet()" disabled>Copy Expanded</button>
+              <button class="btn btn-sm btn-amber-soft" id="btnSnipPaste" type="button" onclick="pasteCurrentSnippet()" disabled>Paste Expanded</button>
+              <button class="btn btn-sm btn-danger" id="btnSnipDel" type="button" onclick="confirmDeleteSnippet()" disabled>Delete</button>
+              <button class="btn btn-sm btn-primary" type="button" onclick="saveSnippet()">Save Snippet</button>
+            </div>
+          </div>
+          <div class="snip-body-wrap">
+            <div class="form-row-3">
+              <div class="field">
+                <label>Title</label>
+                <input class="inp" type="text" id="snipTitle" dir="auto" placeholder="e.g. Support Signoff" oninput="updateSnippetPreview()" />
+              </div>
+              <div class="field">
+                <label>Category</label>
+                <input class="inp" type="text" id="snipCategory" dir="auto" placeholder="e.g. Email, SQL, Work" />
+              </div>
+              <div class="field">
+                <label>Shortcut</label>
+                <input class="inp" style="font-family:var(--font-mono)" type="text" id="snipShortcut" dir="auto" placeholder="e.g. ;sig" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Insert Dynamic Macro</label>
+              <div class="macro-bar">
+                <button class="macro-chip" type="button" onclick="insertMacro('{{date}}')">{{date}}</button>
+                <button class="macro-chip" type="button" onclick="insertMacro('{{time}}')">{{time}}</button>
+                <button class="macro-chip" type="button" onclick="insertMacro('{{iso}}')">{{iso}}</button>
+                <button class="macro-chip" type="button" onclick="insertMacro('{{uuid}}')">{{uuid}}</button>
+                <button class="macro-chip" type="button" onclick="insertMacro('{{clip}}')">{{clip}}</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Snippet Body</label>
+              <textarea class="snip-textarea" id="snipBody" dir="auto" placeholder="Write bilingual text, SQL, templates, or dynamic macros..." oninput="updateSnippetPreview()"></textarea>
+            </div>
+
+            <div class="field">
+              <label>Live Macro Expansion Preview</label>
+              <div class="macro-preview" id="snipPreview" dir="auto"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- VIEW: SETTINGS & VAULT -->
+    <section class="view-panel" id="viewSettings">
+      <header class="topbar">
+        <div class="tb-left">
+          <span class="view-heading">Settings &amp; Encrypted Vault</span>
+          <span class="view-sub">Local-only AES-256-GCM storage</span>
+        </div>
+        <div class="tb-right">
+          <button class="btn" type="button" onclick="testToast()">Test Toast</button>
+          <button class="btn btn-amber-soft" type="button" onclick="exportVault()">Export JSON</button>
+          <button class="btn btn-primary" type="button" onclick="saveSettings()">Save Settings</button>
+        </div>
+      </header>
+      <div class="page-scroll">
+        <div class="settings-grid">
+          <!-- Hotkeys & Picker -->
+          <section class="s-card">
+            <h3>Hotkeys &amp; Quick Picker</h3>
+            <div class="s-row">
+              <div class="s-row-info">
+                <span class="s-row-title">Override Windows Win+V</span>
+                <span class="s-row-desc">Low-level keyboard hook opens Rusty Clips instead of Windows Clipboard</span>
+              </div>
+              <div class="sw" id="swWinV" onclick="toggleCfgFlag('win_v_override')"></div>
+            </div>
+            <div class="s-row">
+              <div class="s-row-info">
+                <span class="s-row-title">Picker Anchor Position</span>
+                <span class="s-row-desc">Spawn near active cursor/caret or pinned bottom-right</span>
+              </div>
+              <div class="seg-choice">
+                <button type="button" id="btnAnchorCursor" onclick="setAnchorMode('cursor')">Cursor</button>
+                <button type="button" id="btnAnchorBR" onclick="setAnchorMode('bottom_right')">Bottom-Right</button>
+              </div>
+            </div>
+            <div class="s-row">
+              <div class="s-row-info">
+                <span class="s-row-title">Fallback Hotkey</span>
+                <span class="s-row-desc">Secondary shortcut to summon Quick Picker</span>
+              </div>
+              <input class="inp mono-num" style="width:140px;font-family:var(--font-mono)" type="text" id="cfgFallbackHk" onchange="saveSettings()" />
+            </div>
+            <div class="s-row">
+              <div class="s-row-info">
+                <span class="s-row-title">Queue Paste Hotkey</span>
+                <span class="s-row-desc">Pastes the next item in FIFO Paste Queue</span>
+              </div>
+              <input class="inp mono-num" style="width:140px;font-family:var(--font-mono)" type="text" id="cfgQueueHk" onchange="saveSettings()" />
+            </div>
+            <div class="s-row">
+              <div class="s-row-info">
+                <span class="s-row-title">Shift+Enter Plain Paste</span>
+                <span class="s-row-desc">Strip HTML/RTF styling when pasting with Shift+Enter</span>
+              </div>
+              <div class="sw" id="swPlainShift" onclick="toggleCfgFlag('plain_paste_shift_enter')"></div>
+            </div>
+            <div class="s-row">
+              <div class="s-row-info">
+                <span class="s-row-title">Compact List Density</span>
+                <span class="s-row-desc">Tighter 1-line clip rows inside Studio</span>
+              </div>
+              <div class="sw" id="swCompactCfg" onclick="toggleCfgFlag('compact_mode')"></div>
+            </div>
+          </section>
+
+          <!-- Privacy & Behavior -->
+          <section class="s-card">
+            <h3>Privacy, Capture &amp; Retention</h3>
+            <div class="s-row">
+              <div class="s-row-info">
+                <span class="s-row-title">Privacy Auto-Skip</span>
+                <span class="s-row-desc">Honor Windows clipboard privacy markers from password managers</span>
+              </div>
+              <div class="sw" id="swPrivSkip" onclick="toggleCfgFlag('privacy_auto_skip')"></div>
+            </div>
+            <div class="s-row">
+              <div class="s-row-info">
+                <span class="s-row-title">Pause Clipboard Monitoring</span>
+                <span class="s-row-desc">Temporarily ignore all clipboard changes</span>
+              </div>
+              <div class="sw" id="swPauseCfg" onclick="toggleCfgFlag('monitoring_paused')"></div>
+            </div>
+            <div class="s-row">
+              <div class="s-row-info">
+                <span class="s-row-title">Start with Windows</span>
+                <span class="s-row-desc">Launch silently to tray on sign-in</span>
+              </div>
+              <div class="sw" id="swAutoStart" onclick="toggleCfgFlag('auto_start_windows')"></div>
+            </div>
+            <div class="s-row">
+              <div class="s-row-info">
+                <span class="s-row-title">Show Capture Toasts</span>
+                <span class="s-row-desc">Non-focus-stealing mascot notification on clip actions</span>
+              </div>
+              <div class="sw" id="swCapToast" onclick="toggleCfgFlag('show_capture_toasts')"></div>
+            </div>
+            <div class="s-row">
+              <div class="s-row-info">
+                <span class="s-row-title">Show Skipped Toasts</span>
+                <span class="s-row-desc">Notify when sensitive or blacklisted clips are skipped</span>
+              </div>
+              <div class="sw" id="swSkipToast" onclick="toggleCfgFlag('show_skipped_toasts')"></div>
+            </div>
+            <div class="s-row">
+              <div class="s-row-info">
+                <span class="s-row-title">Max Unpinned Items</span>
+                <span class="s-row-desc">Pinned items are always kept</span>
+              </div>
+              <input class="inp num" style="width:110px;font-family:var(--font-mono)" type="number" min="10" max="50000" id="cfgMaxItems" onchange="saveSettings()" />
+            </div>
+            <div class="s-row">
+              <div class="s-row-info">
+                <span class="s-row-title">Retention Days</span>
+                <span class="s-row-desc">Days to keep unpinned clips (0 = keep until limit)</span>
+              </div>
+              <input class="inp num" style="width:110px;font-family:var(--font-mono)" type="number" min="0" max="3650" id="cfgRetentionDays" onchange="saveSettings()" />
+            </div>
+          </section>
+
+          <!-- Blacklisted Processes -->
+          <section class="s-card">
+            <h3>Blacklisted Processes</h3>
+            <p style="font-size:11.5px;color:var(--muted);line-height:1.45">
+              Clipboard copies originating from these executables are automatically ignored and never stored in the vault.
+            </p>
+            <div style="display:flex;gap:8px">
+              <input class="inp" style="flex:1;font-family:var(--font-mono)" type="text" id="blacklistInput" dir="auto" placeholder="Process name (e.g. KeePass.exe)" onkeydown="if(event.key==='Enter') addBlacklistProc()" />
+              <button class="btn btn-amber-soft" type="button" onclick="addBlacklistProc()">Add .exe</button>
+            </div>
+            <div class="blacklist-chips" id="blacklistChips"></div>
+          </section>
+
+          <!-- Vault Security Readout -->
+          <section class="s-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+              <h3>Vault Security &amp; Diagnostics</h3>
+              <button class="btn btn-sm" type="button" onclick="loadVaultStats()">Refresh</button>
+            </div>
+            <div class="vault-grid">
+              <div class="v-stat"><span class="v-stat-lbl">Cipher Algorithm</span><span class="v-stat-val" id="vsAlgo">—</span></div>
+              <div class="v-stat"><span class="v-stat-lbl">Key Storage</span><span class="v-stat-val" id="vsStorage">—</span></div>
+              <div class="v-stat" style="grid-column:span 2"><span class="v-stat-lbl">Key Fingerprint</span><span class="v-stat-val" id="vsFingerprint">—</span></div>
+              <div class="v-stat"><span class="v-stat-lbl">Encrypted DB Size</span><span class="v-stat-val" id="vsDbSize">0 B</span></div>
+              <div class="v-stat"><span class="v-stat-lbl">Payload Total</span><span class="v-stat-val" id="vsPayloadSize">0 B</span></div>
+              <div class="v-stat"><span class="v-stat-lbl">Clips / Pinned</span><span class="v-stat-val" id="vsClipCounts">0 / 0</span></div>
+              <div class="v-stat"><span class="v-stat-lbl">Images / Snippets</span><span class="v-stat-val" id="vsImgSnipCounts">0 / 0</span></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:4px">
+              <button class="btn btn-amber-soft" type="button" onclick="exportVault()">Export JSON</button>
+              <button class="btn" type="button" onclick="testToast()">Test Toast</button>
+              <button class="btn btn-danger" type="button" onclick="confirmClearUnpinned()">Clear Unpinned History</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- CONFIRMATION MODAL (replaces WebView2-blocked window.confirm) -->
+<div class="modal-bg" id="confirmModal" onclick="if(event.target===this) closeConfirm()">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="confirmTitle">Confirm Action</h2>
+      <button class="icon-btn" style="width:26px;height:26px" type="button" onclick="closeConfirm()">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <p id="confirmMsg" style="color:var(--text-2);font-size:12.5px;line-height:1.55" dir="auto"></p>
+    <div style="display:flex;justify-content:flex-end;gap:8px">
+      <button class="btn" type="button" onclick="closeConfirm()">Cancel</button>
+      <button class="btn btn-danger" id="confirmAcceptBtn" type="button">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- COMMAND PALETTE (Ctrl+K) -->
+<div class="modal-bg cmd-bg" id="cmdModal" onclick="if(event.target===this) closeCmdPalette()">
+  <div class="cmd-box">
+    <div class="cmd-input-row">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ff8a42" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input type="text" id="cmdInput" dir="auto" placeholder="Search clips or run a command..." oninput="onCmdInput()" />
+      <span class="kbd">ESC</span>
+    </div>
+    <div class="cmd-results" id="cmdResults"></div>
+    <div class="cmd-foot">
+      <span>↑↓ Navigate · ↵ Execute / Open</span>
+      <span>Rusty Clips Studio</span>
+    </div>
+  </div>
+</div>
+
+<script>
+let appState = null;
+let cfg = null;
+let vaultStats = null;
+let curView = 'clips';
+let curFilter = 'all';
+let curApp = '';
+let curTag = '';
+let clips = [];
+let clipsTotal = 0;
+let clipsLimit = 120;
+let selectedClipId = null;
+let clipDetail = null;
+let detailFormatTab = 'text';
+let detailEditorDirty = false;
+let detailActualImg = false;
+let transformAutoPaste = false;
+
+let queueItems = [];
+let queueBusy = false;
+
+let snippets = [];
+let selectedSnippetId = null;
+
+let focusMode = false;
+let compactMode = false;
+let lastLatestSeq = null;
+let stripTimer = null;
+let clipSearchTimer = null;
+let snipSearchTimer = null;
+
+let cmdItems = [];
+let cmdActiveIdx = 0;
+let cmdDebounce = null;
+let confirmCb = null;
+
+async function api(path, method = 'GET', body = null) {
+  const opts = { method, headers: {} };
+  if (body !== null) {
+    opts.headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(body);
+  }
+  const r = await fetch(path, opts);
+  const txt = await r.text();
+  let data = {};
+  if (txt) {
+    try { data = JSON.parse(txt); } catch (e) { data = { raw: txt }; }
+  }
+  if (!r.ok) {
+    throw new Error((data && data.error) || `HTTP ${r.status}`);
+  }
+  return data;
+}
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[c]));
+
+function parseTs(ts) {
+  if (ts == null || ts === '') return null;
+  if (typeof ts === 'number') return ts < 1e12 ? ts * 1000 : ts;
+  const s = String(ts).trim();
+  if (/^\d+$/.test(s)) {
+    const n = Number(s);
+    return n < 1e12 ? n * 1000 : n;
+  }
+  let iso = s;
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/.test(iso)) iso = iso.replace(' ', 'T') + 'Z';
+  const ms = Date.parse(iso);
+  return isFinite(ms) ? ms : null;
+}
+
+function fmtRelTime(ts) {
+  const ms = parseTs(ts);
+  if (!ms) return '';
+  const diff = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+  if (diff < 10) return 'now';
+  if (diff < 60) return diff + 's';
+  if (diff < 3600) return Math.floor(diff / 60) + 'm';
+  if (diff < 86400) return Math.floor(diff / 3600) + 'h';
+  if (diff < 604800) return Math.floor(diff / 86400) + 'd';
+  return new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
+function fmtFullTime(ts) {
+  const ms = parseTs(ts);
+  if (!ms) return '—';
+  return new Date(ms).toLocaleString();
+}
+
+function fmtBytes(n) {
+  const b = Number(n || 0);
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+  return (b / 1048576).toFixed(2) + ' MB';
+}
+
+function flashStatus(msg, kind = 'info', ms = 2600) {
+  const el = document.getElementById('statusStrip');
+  const txt = document.getElementById('stripText');
+  el.className = 'status-strip show' + (kind === 'err' ? ' err' : kind === 'ok' ? ' ok' : '');
+  txt.textContent = msg;
+  clearTimeout(stripTimer);
+  if (ms > 0) stripTimer = setTimeout(() => el.classList.remove('show'), ms);
+}
+function hideStrip() {
+  document.getElementById('statusStrip').classList.remove('show');
+}
+
+function switchToPicker() {
+  api('/api/win', 'POST', { action: 'hide' }).catch(() => {});
+  api('/api/win', 'POST', { action: 'popup_show' }).catch(() => {});
+}
+
+function toggleFocusMode() {
+  focusMode = !focusMode;
+  document.getElementById('appShell').classList.toggle('focus-mode', focusMode);
+  document.getElementById('btnFocusMode').classList.toggle('active', focusMode);
+}
+
+// ── Views & State Sync ──
+function setView(view) {
+  curView = view;
+  ['clips', 'queue', 'snippets', 'settings'].forEach(v => {
+    const cap = v.charAt(0).toUpperCase() + v.slice(1);
+    document.getElementById('tab' + cap).classList.toggle('active', v === view);
+    document.getElementById('view' + cap).classList.toggle('active', v === view);
+  });
+  if (view === 'clips') loadClips();
+  else if (view === 'queue') loadQueue();
+  else if (view === 'snippets') loadSnippets();
+  else if (view === 'settings') { loadConfig(); loadVaultStats(); }
+}
+
+function syncStateUi(s) {
+  if (!s) return;
+  appState = s;
+  const paused = !!s.monitoring_paused;
+  const qMode = !!s.queue_mode;
+  const qLen = Number(s.queue_len || 0);
+
+  document.getElementById('sbClipsCount').textContent = String(s.total_items ?? clipsTotal ?? 0);
+  const qBadge = document.getElementById('sbQueueCount');
+  qBadge.textContent = String(qLen);
+  qBadge.classList.toggle('hot', qMode || qLen > 0);
+  document.getElementById('topQueueBadge').textContent = String(qLen);
+  document.getElementById('topQueueBadge').classList.toggle('hot', qMode || qLen > 0);
+  document.getElementById('sbSnipCount').textContent = String(s.snippet_count ?? snippets.length ?? 0);
+
+  const encTxt = s.encryption || 'AES-256-GCM';
+  document.getElementById('winbarEncTxt').textContent = encTxt;
+  document.getElementById('mascotVaultTitle').textContent = `${encTxt} Vault`;
+  const statusStr = paused ? 'Monitoring paused' : qMode ? `Queue active (${qLen})` : (s.key_storage || 'Windows CredMgr');
+  document.getElementById('mascotVaultSub').textContent = statusStr;
+  document.getElementById('sbMascot').classList.toggle('paused', paused);
+
+  const btnPause = document.getElementById('btnSbPause');
+  btnPause.classList.toggle('warn-on', paused);
+  document.getElementById('sbPauseLbl').textContent = paused ? 'Resume Monitoring' : 'Pause Monitoring';
+  document.getElementById('sbPausePill').textContent = paused ? 'PAUSED' : 'LIVE';
+
+  const btnQM = document.getElementById('btnQueueMode');
+  if (btnQM) {
+    btnQM.classList.toggle('btn-amber-soft', qMode);
+    document.getElementById('queueModeLbl').textContent = qMode ? 'Queue Mode: ON' : 'Queue Mode: OFF';
+  }
+  const swQ = document.getElementById('swQueueBig');
+  if (swQ) swQ.classList.toggle('on', qMode);
+}
+
+async function pollState() {
+  try {
+    const s = await api('/api/state');
+    const latestChanged = lastLatestSeq !== null && s.latest_seq !== lastLatestSeq;
+    lastLatestSeq = s.latest_seq ?? null;
+    syncStateUi(s);
+
+    try {
+      const pendingFocus = localStorage.getItem('rc_focus_clip_id');
+      if (pendingFocus) {
+        localStorage.removeItem('rc_focus_clip_id');
+        const idNum = Number(pendingFocus);
+        if (idNum > 0) {
+          if (curView !== 'clips') setView('clips');
+          await selectClip(idNum);
+        }
+      }
+    } catch (e) {}
+
+    if (latestChanged) {
+      if (curView === 'clips') await loadClips(false);
+      if (curView === 'queue') await loadQueue();
+      await loadVaultStats();
+    }
+  } catch (e) {}
+}
+
+// ── Clips Master List & Filtering ──
+function getKindInfo(item) {
+  const k = String(item.kind || 'text').toLowerCase();
+  if (k === 'image' || item.has_image) return { kind: 'image', label: 'IMG', cls: 'k-image' };
+  if (k === 'files' || k === 'file' || Number(item.file_count || 0) > 0) return { kind: 'files', label: 'FILES', cls: 'k-files' };
+  if (k === 'color' || item.color_hex) return { kind: 'color', label: 'COLOR', cls: 'k-color' };
+  if (k === 'json') return { kind: 'json', label: 'JSON', cls: 'k-json' };
+  if (k === 'url' || k === 'link' || k === 'links' || item.domain) return { kind: 'url', label: 'URL', cls: 'k-url' };
+  if (k === 'code') return { kind: 'code', label: 'CODE', cls: 'k-code' };
+  if (k === 'html' || item.has_html) return { kind: 'text', label: 'HTML', cls: 'k-code' };
+  return { kind: k, label: k.toUpperCase(), cls: '' };
+}
+
+function onClipSearchInput() {
+  if (curView !== 'clips') setView('clips');
+  clearTimeout(clipSearchTimer);
+  clipSearchTimer = setTimeout(() => loadClips(), 110);
+}
+
+function setClipFilter(f) {
+  curFilter = f;
+  document.querySelectorAll('#sbChips .sb-chip').forEach(b => {
+    b.classList.toggle('active', b.dataset.filter === f);
+  });
+  if (curView !== 'clips') setView('clips');
+  else loadClips();
+}
+
+function setAppFilter(app) {
+  curApp = curApp === app ? '' : app;
+  const chip = document.getElementById('activeAppChip');
+  chip.classList.toggle('hidden', !curApp);
+  document.getElementById('activeAppTxt').textContent = curApp ? `App: ${curApp}` : '';
+  document.getElementById('btnClearAppFilter').classList.toggle('show', !!curApp);
+  renderSourceApps();
+  if (curView !== 'clips') setView('clips');
+  else loadClips();
+}
+
+function setTagFilter(tag) {
+  curTag = curTag === tag ? '' : tag;
+  const chip = document.getElementById('activeTagChip');
+  chip.classList.toggle('hidden', !curTag);
+  document.getElementById('activeTagTxt').textContent = curTag ? `#${curTag}` : '';
+  if (curView !== 'clips') setView('clips');
+  else loadClips();
+}
+
+function toggleCompactMode() {
+  compactMode = !compactMode;
+  document.getElementById('btnDensity').textContent = compactMode ? 'Compact' : 'Comfy';
+  document.getElementById('btnDensity').classList.toggle('btn-amber-soft', compactMode);
+  if (cfg) {
+    cfg.compact_mode = compactMode;
+    api('/api/config', 'POST', cfg).catch(() => {});
+  }
+  renderClipsList();
+}
+
+async function loadClips(autoSelect = true, append = false) {
+  try {
+    const q = document.getElementById('sbSearch').value.trim();
+    const offset = append ? clips.length : 0;
+    const params = new URLSearchParams({
+      q,
+      filter: curFilter,
+      app: curApp,
+      tag: curTag,
+      limit: String(clipsLimit),
+      offset: String(offset)
+    });
+    const r = await api('/api/clips?' + params.toString());
+    const fetched = r.items || [];
+    clips = append ? clips.concat(fetched) : fetched;
+    clipsTotal = Number(r.total ?? clips.length);
+    document.getElementById('clipsSummarySub').textContent = `${clipsTotal} ${clipsTotal === 1 ? 'item' : 'items'}`;
+    document.getElementById('clipsListMeta').textContent = `${clips.length} of ${clipsTotal}`;
+
+    if (autoSelect && clips.length > 0 && !clips.some(c => c.id === selectedClipId)) {
+      await selectClip(clips[0].id);
+    } else if (clips.length === 0) {
+      selectedClipId = null;
+      clipDetail = null;
+      renderDetailPane();
+    }
+    renderClipsList();
+  } catch (e) {
+    flashStatus('Failed to load clips: ' + e.message, 'err');
+  }
+}
+
+function renderClipsList() {
+  const wrap = document.getElementById('clipsList');
+  if (!clips.length) {
+    const hasFilter = document.getElementById('sbSearch').value.trim() || curFilter !== 'all' || curApp || curTag;
+    wrap.innerHTML = `
+      <div class="empty">
+        <div class="empty-orb"><img src="/assets/mascot.png" alt="Rusty" /></div>
+        <strong>${hasFilter ? 'No matching clips' : 'Clipboard vault is empty'}</strong>
+        <p>${hasFilter ? 'Adjust your search query, category chip, app filter, or tag.' : 'Copy text, code, links, colors, images, or files anywhere on Windows to capture them securely.'}</p>
+        ${hasFilter ? `<button class="btn btn-sm" type="button" onclick="resetClipFilters()">Reset Filters</button>` : ''}
+      </div>`;
+    return;
+  }
+
+  let html = clips.map(c => {
+    const info = getKindInfo(c);
+    const active = c.id === selectedClipId;
+    const pinIcon = c.pinned ? `<svg width="11" height="11" viewBox="0 0 24 24" fill="#ff8a42" style="flex-shrink:0"><path d="M16 3H8v2l2 2v5l-3 3v2h4v4h2v-4h4v-2l-3-3V7l2-2V3z"/></svg>` : '';
+    let mediaLead = '';
+    if (info.kind === 'image') {
+      mediaLead = `<div class="c-item-thumb"><img src="/api/clips/${c.id}/thumb" loading="lazy" alt="" /></div>`;
+    } else if (info.kind === 'color' && c.color_hex) {
+      mediaLead = `<div class="c-item-swatch" style="background:${esc(c.color_hex)}"></div>`;
+    }
+    const tagsHtml = (c.tags || []).length ? `<div class="c-item-tags">${c.tags.map(t => `<span class="tag-pill" onclick="event.stopPropagation();setTagFilter('${esc(t)}')">#${esc(t)}</span>`).join('')}</div>` : '';
+    const previewTxt = info.kind === 'image'
+      ? `${c.image_width || '?'}×${c.image_height || '?'} PNG · ${fmtBytes(c.byte_size)}`
+      : (c.preview || c.color_hex || '');
+
+    return `
+      <div class="c-item ${active ? 'active' : ''} ${compactMode ? 'compact' : ''}" onclick="selectClip(${c.id})">
+        <div class="c-item-top">
+          <div class="c-item-badges">
+            <span class="kind-pill ${info.cls}">${esc(info.label)}</span>
+            ${pinIcon}
+            ${c.source_app ? `<span style="font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px" dir="auto">${esc(c.source_app)}</span>` : ''}
+          </div>
+          <span class="mono-num" style="font-size:10px;color:var(--dim)">${esc(fmtRelTime(c.updated_at || c.created_at))}</span>
+        </div>
+        <div class="c-item-body">
+          ${mediaLead}
+          <div class="c-item-preview" dir="auto">${esc(previewTxt)}</div>
+        </div>
+        ${tagsHtml}
+        <div class="c-item-foot">
+          <span>${fmtBytes(c.byte_size)}${c.line_count > 1 ? ' · ' + c.line_count + 'L' : ''}</span>
+          <span>${Number(c.copy_count || 1) > 1 ? '×' + c.copy_count : ''}</span>
+        </div>
+      </div>`;
+  }).join('');
+
+  if (clips.length < clipsTotal) {
+    html += `<button class="btn" style="justify-content:center;margin-top:4px" type="button" onclick="loadClips(false, true)">Load more (${clipsTotal - clips.length} remaining)</button>`;
+  }
+  wrap.innerHTML = html;
+}
+
+function resetClipFilters() {
+  document.getElementById('sbSearch').value = '';
+  curFilter = 'all';
+  curApp = '';
+  curTag = '';
+  document.querySelectorAll('#sbChips .sb-chip').forEach(b => b.classList.toggle('active', b.dataset.filter === 'all'));
+  document.getElementById('activeAppChip').classList.add('hidden');
+  document.getElementById('activeTagChip').classList.add('hidden');
+  document.getElementById('btnClearAppFilter').classList.remove('show');
+  renderSourceApps();
+  loadClips();
+}
+
+// ── Clip Detail Inspector & Inline Editor ──
+async function selectClip(id) {
+  selectedClipId = id;
+  detailFormatTab = 'text';
+  detailEditorDirty = false;
+  detailActualImg = false;
+  renderClipsList();
+  try {
+    clipDetail = await api(`/api/clips/${id}`);
+    renderDetailPane();
+  } catch (e) {
+    clipDetail = null;
+    renderDetailPane();
+    flashStatus('Could not load clip detail: ' + e.message, 'err');
+  }
+}
+
+function parseHexColor(raw) {
+  if (!raw) return null;
+  let hex = String(raw).trim().replace(/^#/, '');
+  if (/^[0-9a-fA-F]{3}$/.test(hex)) {
+    hex = hex.split('').map(ch => ch + ch).join('');
+  } else if (/^[0-9a-fA-F]{4}$/.test(hex)) {
+    hex = hex.split('').map(ch => ch + ch).join('');
+  }
+  if (!/^[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(hex)) return null;
+  const r = parseInt(hex.slice(0, 2), 16);
+  const g = parseInt(hex.slice(2, 4), 16);
+  const b = parseInt(hex.slice(4, 6), 16);
+  const a = hex.length === 8 ? +(parseInt(hex.slice(6, 8), 16) / 255).toFixed(2) : 1;
+
+  const rn = r / 255, gn = g / 255, bn = b / 255;
+  const max = Math.max(rn, gn, bn), min = Math.min(rn, gn, bn);
+  let h = 0, s = 0;
+  const l = (max + min) / 2;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case rn: h = (gn - bn) / d + (gn < bn ? 6 : 0); break;
+      case gn: h = (bn - rn) / d + 2; break;
+      case bn: h = (rn - gn) / d + 4; break;
+    }
+    h /= 6;
+  }
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return {
+    hex: '#' + hex.toUpperCase(),
+    rgb: a < 1 ? `rgba(${r}, ${g}, ${b}, ${a})` : `rgb(${r}, ${g}, ${b})`,
+    hsl: a < 1
+      ? `hsla(${Math.round(h * 360)}, ${Math.round(s * 100)}%, ${Math.round(l * 100)}%, ${a})`
+      : `hsl(${Math.round(h * 360)}, ${Math.round(s * 100)}%, ${Math.round(l * 100)}%)`,
+    contrastText: lum > 0.56 ? '#09090b' : '#ffffff'
+  };
+}
+
+function renderDetailPane() {
+  const pane = document.getElementById('clipDetailPane');
+  const dirtyEl = document.getElementById('detailDirtyHint');
+  if (!clipDetail) {
+    dirtyEl.textContent = '';
+    pane.innerHTML = `
+      <div class="empty">
+        <div class="empty-orb"><img src="/assets/mascot.png" alt="Rusty" /></div>
+        <strong>No clip selected</strong>
+        <p>Select a captured clip on the left to inspect encrypted metadata, edit text, run quick transforms, or manage tags.</p>
+      </div>`;
+    return;
+  }
+
+  const d = clipDetail;
+  const info = getKindInfo(d);
+  dirtyEl.textContent = detailEditorDirty ? 'Unsaved edits (Ctrl+S)' : (d.sha256 ? `SHA256 ${String(d.sha256).slice(0, 12)}` : '');
+
+  // Type-specific rich blocks
+  let richHtml = '';
+
+  // 1. Color Swatch + RGB/HSL Converter
+  if (info.kind === 'color' || d.color_hex) {
+    const c = parseHexColor(d.color_hex || d.text || d.preview);
+    if (c) {
+      richHtml += `
+        <div class="rich-card">
+          <div class="color-studio">
+            <div class="color-hero-swatch" style="background:${esc(c.hex)};color:${c.contrastText}">${esc(c.hex)}</div>
+            <div class="color-formats">
+              <div class="color-row"><code>${esc(c.hex)}</code><button class="btn btn-sm" type="button" onclick="copyLiteral('${esc(c.hex)}')">Copy HEX</button></div>
+              <div class="color-row"><code>${esc(c.rgb)}</code><button class="btn btn-sm" type="button" onclick="copyLiteral('${esc(c.rgb)}')">Copy RGB</button></div>
+              <div class="color-row"><code>${esc(c.hsl)}</code><button class="btn btn-sm" type="button" onclick="copyLiteral('${esc(c.hsl)}')">Copy HSL</button></div>
+            </div>
+          </div>
+        </div>`;
+    }
+  }
+
+  // 2. Full Image Viewer
+  if (info.kind === 'image' || d.has_image) {
+    const dims = (d.image_width && d.image_height) ? `${d.image_width}×${d.image_height} px` : 'PNG Image';
+    richHtml += `
+      <div class="rich-card image-viewer">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <span class="mono-num" style="font-family:var(--font-mono);font-size:11px;color:var(--text-2)">${esc(dims)} · ${fmtBytes(d.byte_size)}</span>
+          <button class="btn btn-sm" type="button" onclick="toggleImgZoom()">${detailActualImg ? 'Fit to Pane' : 'Actual Size (1:1)'}</button>
+        </div>
+        <div class="image-stage ${detailActualImg ? 'actual' : ''}">
+          <img src="/api/clips/${d.id}/image?t=${encodeURIComponent(d.updated_at || d.id)}" alt="Captured image" />
+        </div>
+      </div>`;
+  }
+
+  // 3. File List Viewer
+  if (Array.isArray(d.files) && d.files.length > 0) {
+    const fileRows = d.files.map(f => {
+      const fullPath = typeof f === 'string' ? f : (f.path || f.name || JSON.stringify(f));
+      const parts = String(fullPath).split(/[/\\]/);
+      const name = parts.pop() || fullPath;
+      const dir = parts.join('\\');
+      return `
+        <div class="file-item">
+          <div class="file-item-path">
+            <span class="file-item-name" dir="auto">${esc(name)}</span>
+            ${dir ? `<span class="file-item-dir" dir="auto">${esc(dir)}</span>` : ''}
+          </div>
+          <button class="btn btn-sm" type="button" onclick="copyLiteral('${esc(String(fullPath).replace(/\\/g, '\\\\'))}')">Copy Path</button>
+        </div>`;
+    }).join('');
+    richHtml += `
+      <div class="rich-card files-viewer">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <span class="mono-num" style="font-size:11.5px;font-weight:700;color:var(--ivory)">${d.files.length} ${d.files.length === 1 ? 'File' : 'Files'}</span>
+          <button class="btn btn-sm" type="button" onclick="copyAllFilePaths()">Copy All Paths</button>
+        </div>
+        ${fileRows}
+      </div>`;
+  }
+
+  // 4. Text / Inline Editor + HTML/RTF inspector
+  const hasTextArea = info.kind !== 'image' || typeof d.text === 'string' && d.text.length > 0;
+  let editorHtml = '';
+  if (hasTextArea) {
+    const activeVal = detailFormatTab === 'html'
+      ? (d.html || '')
+      : detailFormatTab === 'rtf'
+        ? (d.rtf || '')
+        : (d.text ?? d.preview ?? '');
+    const isReadonly = detailFormatTab !== 'text';
+    const useMono = detailFormatTab !== 'text' || info.kind === 'code' || info.kind === 'json' || info.kind === 'color' || info.kind === 'url';
+
+    editorHtml = `
+      <div style="display:flex;flex-direction:column;gap:8px;flex:1;min-height:220px">
+        <div class="editor-head">
+          <div class="seg-tabs">
+            <button class="seg-tab ${detailFormatTab === 'text' ? 'active' : ''}" type="button" onclick="setDetailFormatTab('text')">Text</button>
+            ${d.has_html ? `<button class="seg-tab ${detailFormatTab === 'html' ? 'active' : ''}" type="button" onclick="setDetailFormatTab('html')">HTML Source</button>` : ''}
+            ${d.has_rtf ? `<button class="seg-tab ${detailFormatTab === 'rtf' ? 'active' : ''}" type="button" onclick="setDetailFormatTab('rtf')">RTF Source</button>` : ''}
+          </div>
+          <div style="display:flex;gap:6px;align-items:center">
+            ${!isReadonly ? `<button class="btn btn-sm btn-primary" id="btnSaveClipText" type="button" onclick="saveClipText()">Save Edit</button>` : ''}
+          </div>
+        </div>
+        <textarea id="clipEditor" class="clip-editor ${useMono ? 'mono' : ''}" dir="auto" ${isReadonly ? 'readonly' : ''} oninput="onClipEditorInput()" onkeydown="if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='s'){event.preventDefault();saveClipText();}">${esc(activeVal)}</textarea>
+      </div>`;
+  }
+
+  // 5. Quick Transforms
+  const txHtml = (info.kind !== 'image' && info.kind !== 'files') ? `
+    <div class="tx-box">
+      <div class="tx-head">
+        <span>Quick Transforms</span>
+        <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:600;color:var(--text-2)">
+          <input type="checkbox" ${transformAutoPaste ? 'checked' : ''} onchange="transformAutoPaste = this.checked" style="accent-color:var(--amber)" />
+          Paste immediately after transform
+        </label>
+      </div>
+      <div class="tx-grid">
+        <button class="tx-pill" type="button" onclick="runClipTransform('pretty_json')">Pretty JSON</button>
+        <button class="tx-pill" type="button" onclick="runClipTransform('minify_json')">Minify JSON</button>
+        <button class="tx-pill" type="button" onclick="runClipTransform('strip_utm')">Strip UTM</button>
+        <button class="tx-pill" type="button" onclick="runClipTransform('upper')">UPPER</button>
+        <button class="tx-pill" type="button" onclick="runClipTransform('lower')">lower</button>
+        <button class="tx-pill" type="button" onclick="runClipTransform('title_case')">Title Case</button>
+        <button class="tx-pill" type="button" onclick="runClipTransform('trim')">Trim</button>
+        <button class="tx-pill" type="button" onclick="runClipTransform('base64_decode')">Base64 Decode</button>
+        <button class="tx-pill" type="button" onclick="runClipTransform('base64_encode')">Base64 Encode</button>
+      </div>
+    </div>` : '';
+
+  // 6. Tags Manager
+  const tagsListHtml = (d.tags || []).map(t => `
+    <span class="tag-pill" onclick="setTagFilter('${esc(t)}')">
+      #${esc(t)}
+      <button class="tag-x" type="button" title="Remove tag" onclick="event.stopPropagation();removeClipTag('${esc(t)}')">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </span>`).join('');
+
+  pane.innerHTML = `
+    <div class="detail-meta-grid">
+      <div class="detail-meta-left">
+        <div style="display:flex;align-items:center;gap:7px;min-width:0">
+          <span class="kind-pill ${info.cls}">${esc(info.label)}</span>
+          <span class="detail-src-title" dir="auto">${esc(d.source_title || d.source_app || ('Clip #' + d.id))}</span>
+        </div>
+        <div class="detail-sub">
+          ${d.source_app ? `<span>${esc(d.source_app)}</span>` : ''}
+          <span>${esc(fmtFullTime(d.created_at || d.updated_at))}</span>
+          <span>${fmtBytes(d.byte_size)}</span>
+          <span>${Number(d.char_count || 0)} chars</span>
+          <span>${Number(d.line_count || 1)} lines</span>
+          <span>Copies: ${Number(d.copy_count || 1)}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="detail-toolbar">
+      <button class="btn btn-sm btn-primary" type="button" onclick="pasteClip(${d.id}, false)">Paste</button>
+      <button class="btn btn-sm" type="button" onclick="pasteClip(${d.id}, true)">Paste Plain</button>
+      <button class="btn btn-sm btn-ivory" type="button" onclick="copyClip(${d.id}, false)">Copy</button>
+      <button class="btn btn-sm" type="button" onclick="copyClip(${d.id}, true)">Plain Copy</button>
+      <button class="btn btn-sm" type="button" onclick="enqueueClip(${d.id})">+Q</button>
+      <button class="btn btn-sm ${d.pinned ? 'btn-amber-soft' : ''}" type="button" onclick="toggleClipPin(${d.id}, ${!d.pinned})">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="${d.pinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+        ${d.pinned ? 'Pinned' : 'Pin'}
+      </button>
+      <button class="btn btn-sm btn-danger" type="button" onclick="confirmDeleteClip(${d.id})">Delete</button>
+    </div>
+
+    ${richHtml}
+    ${editorHtml}
+    ${txHtml}
+
+    <div class="tags-box">
+      <span style="font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em">Tags</span>
+      ${tagsListHtml}
+      <input class="tag-input" id="newTagInput" type="text" dir="auto" placeholder="+ Add tag (Enter)" onkeydown="if(event.key==='Enter'){event.preventDefault();addClipTag();}" />
+    </div>`;
+}
+
+function toggleImgZoom() {
+  detailActualImg = !detailActualImg;
+  renderDetailPane();
+}
+
+function setDetailFormatTab(tab) {
+  detailFormatTab = tab;
+  renderDetailPane();
+}
+
+function onClipEditorInput() {
+  detailEditorDirty = true;
+  document.getElementById('detailDirtyHint').textContent = 'Unsaved edits (Ctrl+S)';
+}
+
+async function saveClipText() {
+  if (!clipDetail || detailFormatTab !== 'text') return;
+  const ed = document.getElementById('clipEditor');
+  if (!ed) return;
+  try {
+    await api(`/api/clips/${clipDetail.id}/text`, 'POST', { text: ed.value });
+    detailEditorDirty = false;
+    flashStatus('Clip text saved to encrypted vault', 'ok');
+    await selectClip(clipDetail.id);
+    await loadClips(false);
+  } catch (e) {
+    flashStatus('Save failed: ' + e.message, 'err');
+  }
+}
+
+async function runClipTransform(op) {
+  if (!clipDetail) return;
+  try {
+    const r = await api(`/api/clips/${clipDetail.id}/transform`, 'POST', {
+      op,
+      paste: transformAutoPaste,
+      save: true
+    });
+    if (r && r.ok) {
+      flashStatus(`Applied transform: ${op}`, 'ok');
+      if (r.item) clipDetail = { ...clipDetail, ...r.item, text: r.text ?? r.item.text ?? clipDetail.text };
+      else if (typeof r.text === 'string') clipDetail.text = r.text;
+      detailEditorDirty = false;
+      renderDetailPane();
+      await loadClips(false);
+    }
+  } catch (e) {
+    flashStatus('Transform failed: ' + e.message, 'err');
+  }
+}
+
+async function addClipTag() {
+  if (!clipDetail) return;
+  const inp = document.getElementById('newTagInput');
+  const tag = (inp.value || '').trim().replace(/^#/, '');
+  if (!tag) return;
+  const next = Array.from(new Set([...(clipDetail.tags || []), tag]));
+  try {
+    await api(`/api/clips/${clipDetail.id}/tags`, 'POST', { tags: next });
+    clipDetail.tags = next;
+    renderDetailPane();
+    await loadClips(false);
+  } catch (e) {
+    flashStatus('Failed to add tag: ' + e.message, 'err');
+  }
+}
+
+async function removeClipTag(tag) {
+  if (!clipDetail) return;
+  const next = (clipDetail.tags || []).filter(t => t !== tag);
+  try {
+    await api(`/api/clips/${clipDetail.id}/tags`, 'POST', { tags: next });
+    clipDetail.tags = next;
+    renderDetailPane();
+    await loadClips(false);
+  } catch (e) {
+    flashStatus('Failed to remove tag: ' + e.message, 'err');
+  }
+}
+
+async function pasteClip(id, plain) {
+  try {
+    await api(`/api/clips/${id}/paste`, 'POST', { plain: !!plain, hide_picker: false });
+    flashStatus(plain ? 'Pasted as plain text' : 'Pasted clip', 'ok');
+  } catch (e) {
+    flashStatus('Paste failed: ' + e.message, 'err');
+  }
+}
+
+async function copyClip(id, plain) {
+  try {
+    await api(`/api/clips/${id}/copy`, 'POST', { plain: !!plain });
+    flashStatus(plain ? 'Copied plain text to clipboard' : 'Copied clip to clipboard', 'ok');
+  } catch (e) {
+    flashStatus('Copy failed: ' + e.message, 'err');
+  }
+}
+
+function copyLiteral(txt) {
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(txt).then(() => flashStatus('Copied: ' + txt, 'ok')).catch(() => {});
+  }
+}
+
+function copyAllFilePaths() {
+  if (!clipDetail || !Array.isArray(clipDetail.files)) return;
+  const lines = clipDetail.files.map(f => typeof f === 'string' ? f : (f.path || f.name || '')).filter(Boolean).join('\n');
+  copyLiteral(lines);
+}
+
+async function toggleClipPin(id, pinned) {
+  try {
+    await api(`/api/clips/${id}/pin`, 'POST', { pinned: !!pinned });
+    if (clipDetail && clipDetail.id === id) clipDetail.pinned = !!pinned;
+    renderDetailPane();
+    await loadClips(false);
+    await pollState();
+  } catch (e) {
+    flashStatus('Pin update failed: ' + e.message, 'err');
+  }
+}
+
+async function enqueueClip(id) {
+  try {
+    await api('/api/queue/enqueue', 'POST', { id });
+    flashStatus('Added clip to Paste Queue', 'ok');
+    await pollState();
+    if (curView === 'queue') await loadQueue();
+  } catch (e) {
+    flashStatus('Enqueue failed: ' + e.message, 'err');
+  }
+}
+
+function confirmDeleteClip(id) {
+  openConfirm('Delete Clip', `Permanently remove clip #${id} from the encrypted vault?`, async () => {
+    await api(`/api/clips/${id}`, 'DELETE');
+    if (selectedClipId === id) { selectedClipId = null; clipDetail = null; }
+    flashStatus('Clip deleted', 'ok');
+    await loadClips(true);
+    await loadVaultStats();
+    await pollState();
+  });
+}
+
+function confirmClearUnpinned() {
+  openConfirm('Clear Unpinned History', 'Permanently delete all unpinned clips from the encrypted vault? Pinned items and snippets will remain intact.', async () => {
+    await api('/api/clips/clear', 'POST');
+    selectedClipId = null;
+    clipDetail = null;
+    flashStatus('Cleared all unpinned clips', 'ok');
+    await loadClips(true);
+    await loadVaultStats();
+    await pollState();
+  });
+}
+
+// ── Paste Queue View ──
+async function loadQueue() {
+  try {
+    const r = await api('/api/queue');
+    queueItems = r.items || [];
+    const enabled = !!r.enabled;
+    document.getElementById('queueStatusSub').textContent = `${queueItems.length} queued · ${enabled ? 'Active' : 'Standby'}`;
+    document.getElementById('btnQueueMode').classList.toggle('btn-amber-soft', enabled);
+    document.getElementById('queueModeLbl').textContent = enabled ? 'Queue Mode: ON' : 'Queue Mode: OFF';
+    document.getElementById('swQueueBig').classList.toggle('on', enabled);
+    document.getElementById('btnPasteNext').disabled = queueItems.length === 0;
+    document.getElementById('btnClearQueue').disabled = queueItems.length === 0;
+    renderQueueList();
+  } catch (e) {
+    flashStatus('Failed to load queue: ' + e.message, 'err');
+  }
+}
+
+function renderQueueList() {
+  const el = document.getElementById('queueList');
+  if (!queueItems.length) {
+    el.innerHTML = `
+      <div class="empty">
+        <div class="empty-orb"><img src="/assets/mascot.png" alt="Rusty" /></div>
+        <strong>Paste queue is empty</strong>
+        <p>Enable Queue Mode and copy items sequentially, or click +Q on any clip in the vault.</p>
+        <button class="btn btn-amber-soft" type="button" onclick="setView('clips')">Browse Clips</button>
+      </div>`;
+    return;
+  }
+  el.innerHTML = queueItems.map((item, idx) => {
+    const info = getKindInfo(item);
+    return `
+      <div class="q-card ${idx === 0 ? 'next-up' : ''}">
+        <div class="q-idx">${idx + 1}</div>
+        <div class="q-main">
+          <div style="display:flex;align-items:center;gap:6px">
+            <span class="kind-pill ${info.cls}">${esc(info.label)}</span>
+            ${idx === 0 ? `<span class="kind-pill" style="background:var(--amber-soft);border-color:var(--amber-border);color:#ffb98a">NEXT UP</span>` : ''}
+            ${item.source_app ? `<span style="font-size:11px;color:var(--muted)" dir="auto">${esc(item.source_app)}</span>` : ''}
+          </div>
+          <div class="q-preview" dir="auto">${esc(item.preview || (info.kind === 'image' ? `${item.image_width}×${item.image_height} image` : ''))}</div>
+          <div class="q-meta">${fmtBytes(item.byte_size)} · ${esc(fmtRelTime(item.updated_at || item.created_at))}</div>
+        </div>
+        <div class="q-ctrls">
+          <button class="btn btn-sm" type="button" title="Move Up" ${idx === 0 || queueBusy ? 'disabled' : ''} onclick="moveQueueItem(${idx}, -1)">↑</button>
+          <button class="btn btn-sm" type="button" title="Move Down" ${idx === queueItems.length - 1 || queueBusy ? 'disabled' : ''} onclick="moveQueueItem(${idx}, 1)">↓</button>
+          <button class="btn btn-sm btn-danger" type="button" ${queueBusy ? 'disabled' : ''} onclick="removeQueueItem(${idx})">Remove</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+async function toggleQueueMode() {
+  try {
+    const next = !(appState && appState.queue_mode);
+    await api('/api/queue/toggle', 'POST', { enabled: next });
+    await pollState();
+    if (curView === 'queue') await loadQueue();
+  } catch (e) {
+    flashStatus('Queue toggle failed: ' + e.message, 'err');
+  }
+}
+
+async function pasteNextQueue() {
+  try {
+    await api('/api/queue/paste_next', 'POST');
+    await pollState();
+    await loadQueue();
+    flashStatus('Pasted next item from queue', 'ok');
+  } catch (e) {
+    flashStatus('Paste Next failed: ' + e.message, 'err');
+  }
+}
+
+async function removeQueueItem(index) {
+  try {
+    await api('/api/queue/remove', 'POST', { index });
+    await pollState();
+    await loadQueue();
+  } catch (e) {
+    flashStatus('Remove failed: ' + e.message, 'err');
+  }
+}
+
+async function moveQueueItem(index, delta) {
+  const target = index + delta;
+  if (queueBusy || target < 0 || target >= queueItems.length) return;
+  queueBusy = true;
+  renderQueueList();
+  try {
+    const ids = queueItems.map(x => x.id);
+    const [moved] = ids.splice(index, 1);
+    ids.splice(target, 0, moved);
+    await api('/api/queue/clear', 'POST');
+    for (const id of ids) {
+      await api('/api/queue/enqueue', 'POST', { id });
+    }
+    await pollState();
+    await loadQueue();
+  } catch (e) {
+    flashStatus('Reorder failed: ' + e.message, 'err');
+  } finally {
+    queueBusy = false;
+    renderQueueList();
+  }
+}
+
+async function clearQueue() {
+  try {
+    await api('/api/queue/clear', 'POST');
+    await pollState();
+    await loadQueue();
+    flashStatus('Cleared paste queue', 'ok');
+  } catch (e) {
+    flashStatus('Clear queue failed: ' + e.message, 'err');
+  }
+}
+
+// ── Snippets View ──
+function onSnippetSearch() {
+  clearTimeout(snipSearchTimer);
+  snipSearchTimer = setTimeout(loadSnippets, 110);
+}
+
+async function loadSnippets() {
+  try {
+    const q = document.getElementById('snippetSearch').value.trim();
+    const r = await api('/api/snippets?q=' + encodeURIComponent(q));
+    snippets = r.snippets || [];
+    document.getElementById('snippetsSub').textContent = `${snippets.length} ${snippets.length === 1 ? 'snippet' : 'snippets'}`;
+    renderSnippetsList();
+    if (selectedSnippetId && !snippets.some(s => s.id === selectedSnippetId)) {
+      newSnippet();
+    } else if (!selectedSnippetId && snippets.length > 0 && !document.getElementById('snipTitle').value && !document.getElementById('snipBody').value) {
+      selectSnippet(snippets[0].id);
+    }
+    updateSnippetPreview();
+  } catch (e) {
+    flashStatus('Failed to load snippets: ' + e.message, 'err');
+  }
+}
+
+function renderSnippetsList() {
+  const el = document.getElementById('snippetsList');
+  if (!snippets.length) {
+    el.innerHTML = `
+      <div class="empty" style="padding:28px 14px">
+        <div class="empty-orb"><img src="/assets/mascot.png" alt="Rusty" /></div>
+        <strong>No snippets yet</strong>
+        <p>Create reusable templates with dynamic macros like {{date}}, {{uuid}}, and {{clip}}.</p>
+      </div>`;
+    return;
+  }
+  el.innerHTML = snippets.map(sn => `
+    <div class="snip-card ${sn.id === selectedSnippetId ? 'active' : ''}" onclick="selectSnippet(${sn.id})">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+        <strong style="font-size:12.5px;color:var(--ivory);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" dir="auto">${esc(sn.title || 'Untitled')}</strong>
+        ${sn.shortcut ? `<span class="kbd">${esc(sn.shortcut)}</span>` : ''}
+      </div>
+      <div style="font-size:11.2px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext" dir="auto">${esc(sn.body || '')}</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;font-size:10px;color:var(--dim);font-family:var(--font-mono);font-variant-numeric:tabular-nums">
+        <span>${esc(sn.category || 'General')}</span>
+        <span>${Number(sn.use_count || 0)} uses</span>
+      </div>
+    </div>`).join('');
+}
+
+function selectSnippet(id) {
+  const sn = snippets.find(x => x.id === id);
+  if (!sn) return;
+  selectedSnippetId = sn.id;
+  document.getElementById('snipEditorTitle').textContent = sn.title || 'Edit Snippet';
+  document.getElementById('snipTitle').value = sn.title || '';
+  document.getElementById('snipCategory').value = sn.category || '';
+  document.getElementById('snipShortcut').value = sn.shortcut || '';
+  document.getElementById('snipBody').value = sn.body || '';
+  document.getElementById('btnSnipCopy').disabled = false;
+  document.getElementById('btnSnipPaste').disabled = false;
+  document.getElementById('btnSnipDel').disabled = false;
+  renderSnippetsList();
+  updateSnippetPreview();
+}
+
+function newSnippet() {
+  selectedSnippetId = null;
+  document.getElementById('snipEditorTitle').textContent = 'New Snippet';
+  document.getElementById('snipTitle').value = '';
+  document.getElementById('snipCategory').value = '';
+  document.getElementById('snipShortcut').value = '';
+  document.getElementById('snipBody').value = '';
+  document.getElementById('btnSnipCopy').disabled = true;
+  document.getElementById('btnSnipPaste').disabled = true;
+  document.getElementById('btnSnipDel').disabled = true;
+  renderSnippetsList();
+  updateSnippetPreview();
+  setTimeout(() => document.getElementById('snipTitle').focus(), 20);
+}
+
+function insertMacro(token) {
+  const ta = document.getElementById('snipBody');
+  const start = ta.selectionStart ?? ta.value.length;
+  const end = ta.selectionEnd ?? ta.value.length;
+  ta.value = ta.value.slice(0, start) + token + ta.value.slice(end);
+  const nextPos = start + token.length;
+  ta.focus();
+  ta.setSelectionRange(nextPos, nextPos);
+  updateSnippetPreview();
+}
+
+function expandMacroPreview(body) {
+  if (!body) return '';
+  const now = new Date();
+  const dateStr = now.toISOString().slice(0, 10);
+  const timeStr = now.toTimeString().slice(0, 8);
+  const isoStr = now.toISOString();
+  const uuidStr = (typeof crypto !== 'undefined' && crypto.randomUUID)
+    ? crypto.randomUUID()
+    : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0;
+        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+      });
+  const clipSample = (clips[0] && clips[0].preview) ? clips[0].preview : '[current clipboard]';
+  return body
+    .replace(/\{\{date\}\}/g, dateStr)
+    .replace(/\{\{time\}\}/g, timeStr)
+    .replace(/\{\{iso\}\}/g, isoStr)
+    .replace(/\{\{uuid\}\}/g, uuidStr)
+    .replace(/\{\{clip\}\}/g, clipSample);
+}
+
+function updateSnippetPreview() {
+  const body = document.getElementById('snipBody').value || '';
+  const out = expandMacroPreview(body);
+  const box = document.getElementById('snipPreview');
+  box.textContent = out || 'Preview appears here as you type...';
+}
+
+async function saveSnippet() {
+  const title = document.getElementById('snipTitle').value.trim();
+  const category = document.getElementById('snipCategory').value.trim();
+  const shortcut = document.getElementById('snipShortcut').value.trim();
+  const body = document.getElementById('snipBody').value;
+  if (!title || !body.trim()) {
+    flashStatus('Please enter both a snippet title and body.', 'err');
+    return;
+  }
+  try {
+    const payload = { title, category, shortcut, body };
+    if (selectedSnippetId) payload.id = selectedSnippetId;
+    const r = await api('/api/snippets', 'POST', payload);
+    if (r && r.id) selectedSnippetId = r.id;
+    else if (r && r.snippet && r.snippet.id) selectedSnippetId = r.snippet.id;
+    flashStatus('Snippet saved', 'ok');
+    await loadSnippets();
+    await pollState();
+  } catch (e) {
+    flashStatus('Save snippet failed: ' + e.message, 'err');
+  }
+}
+
+async function copyCurrentSnippet() {
+  if (!selectedSnippetId) return;
+  try {
+    const r = await api(`/api/snippets/${selectedSnippetId}/copy`, 'POST');
+    const len = typeof r?.expanded === 'string' ? ` (${r.expanded.length} chars)` : '';
+    flashStatus((r && r.expanded ? 'Copied expanded snippet' : 'Copied snippet') + len, 'ok');
+    await loadSnippets();
+  } catch (e) {
+    flashStatus('Copy failed: ' + e.message, 'err');
+  }
+}
+
+async function pasteCurrentSnippet() {
+  if (!selectedSnippetId) return;
+  try {
+    await api(`/api/snippets/${selectedSnippetId}/paste`, 'POST');
+    flashStatus('Expanded & pasted snippet', 'ok');
+    await loadSnippets();
+  } catch (e) {
+    flashStatus('Paste failed: ' + e.message, 'err');
+  }
+}
+
+function confirmDeleteSnippet() {
+  if (!selectedSnippetId) return;
+  const sn = snippets.find(x => x.id === selectedSnippetId);
+  openConfirm('Delete Snippet', `Delete snippet "${sn ? sn.title : selectedSnippetId}" permanently?`, async () => {
+    await api(`/api/snippets/${selectedSnippetId}`, 'DELETE');
+    newSnippet();
+    flashStatus('Snippet deleted', 'ok');
+    await loadSnippets();
+    await pollState();
+  });
+}
+
+// ── Settings & Vault ──
+async function loadConfig() {
+  try {
+    cfg = await api('/api/config');
+    syncConfigUi();
+  } catch (e) {}
+}
+
+function syncConfigUi() {
+  if (!cfg) return;
+  document.getElementById('swWinV').classList.toggle('on', !!cfg.win_v_override);
+  document.getElementById('swPlainShift').classList.toggle('on', cfg.plain_paste_shift_enter !== false);
+  document.getElementById('swCompactCfg').classList.toggle('on', !!cfg.compact_mode);
+  document.getElementById('swPrivSkip').classList.toggle('on', cfg.privacy_auto_skip !== false);
+  document.getElementById('swPauseCfg').classList.toggle('on', !!cfg.monitoring_paused);
+  document.getElementById('swAutoStart').classList.toggle('on', !!cfg.auto_start_windows);
+  document.getElementById('swCapToast').classList.toggle('on', cfg.show_capture_toasts !== false);
+  document.getElementById('swSkipToast').classList.toggle('on', cfg.show_skipped_toasts !== false);
+
+  const isBR = String(cfg.anchor_mode || '').toLowerCase().includes('bottom');
+  document.getElementById('btnAnchorCursor').classList.toggle('active', !isBR);
+  document.getElementById('btnAnchorBR').classList.toggle('active', isBR);
+
+  document.getElementById('cfgFallbackHk').value = cfg.fallback_hotkey || '';
+  document.getElementById('cfgQueueHk').value = cfg.queue_hotkey || '';
+  document.getElementById('cfgMaxItems').value = cfg.max_items ?? 500;
+  document.getElementById('cfgRetentionDays').value = cfg.retention_days ?? 30;
+
+  if (typeof cfg.compact_mode === 'boolean') {
+    compactMode = cfg.compact_mode;
+    document.getElementById('btnDensity').textContent = compactMode ? 'Compact' : 'Comfy';
+    document.getElementById('btnDensity').classList.toggle('btn-amber-soft', compactMode);
+  }
+  renderBlacklist();
+}
+
+function renderBlacklist() {
+  const wrap = document.getElementById('blacklistChips');
+  const list = Array.isArray(cfg?.blacklisted_processes) ? cfg.blacklisted_processes : [];
+  if (!list.length) {
+    wrap.innerHTML = `<span style="font-size:11.5px;color:var(--dim)">No blacklisted processes configured.</span>`;
+    return;
+  }
+  wrap.innerHTML = list.map((proc, idx) => `
+    <span class="proc-chip">
+      <span dir="auto">${esc(proc)}</span>
+      <button type="button" title="Remove ${esc(proc)}" onclick="removeBlacklistProc(${idx})">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </span>`).join('');
+}
+
+async function addBlacklistProc() {
+  if (!cfg) return;
+  const inp = document.getElementById('blacklistInput');
+  const val = (inp.value || '').trim();
+  if (!val) return;
+  const list = Array.isArray(cfg.blacklisted_processes) ? [...cfg.blacklisted_processes] : [];
+  if (!list.some(p => p.toLowerCase() === val.toLowerCase())) {
+    list.push(val);
+    cfg.blacklisted_processes = list;
+    inp.value = '';
+    renderBlacklist();
+    await persistConfig();
+  } else {
+    inp.value = '';
+  }
+}
+
+async function removeBlacklistProc(idx) {
+  if (!cfg || !Array.isArray(cfg.blacklisted_processes)) return;
+  cfg.blacklisted_processes.splice(idx, 1);
+  renderBlacklist();
+  await persistConfig();
+}
+
+async function toggleCfgFlag(key) {
+  if (!cfg) return;
+  cfg[key] = !cfg[key];
+  syncConfigUi();
+  await persistConfig();
+}
+
+async function setAnchorMode(mode) {
+  if (!cfg) return;
+  cfg.anchor_mode = mode;
+  syncConfigUi();
+  await persistConfig();
+}
+
+async function saveSettings() {
+  if (!cfg) return;
+  cfg.fallback_hotkey = document.getElementById('cfgFallbackHk').value.trim();
+  cfg.queue_hotkey = document.getElementById('cfgQueueHk').value.trim();
+  cfg.max_items = Math.max(10, parseInt(document.getElementById('cfgMaxItems').value || '500', 10));
+  cfg.retention_days = Math.max(0, parseInt(document.getElementById('cfgRetentionDays').value || '30', 10));
+  await persistConfig();
+}
+
+async function persistConfig() {
+  try {
+    const res = await api('/api/config', 'POST', cfg);
+    if (res && typeof res === 'object' && res.win_v_override !== undefined) cfg = res;
+    syncConfigUi();
+    flashStatus('Settings saved', 'ok');
+    await pollState();
+  } catch (e) {
+    flashStatus('Failed to save settings: ' + e.message, 'err');
+  }
+}
+
+async function togglePause() {
+  try {
+    const next = !(appState && appState.monitoring_paused);
+    await api('/api/pause', 'POST', { paused: next });
+    if (cfg) { cfg.monitoring_paused = next; syncConfigUi(); }
+    await pollState();
+    flashStatus(next ? 'Clipboard monitoring paused' : 'Clipboard monitoring live', 'ok');
+  } catch (e) {
+    flashStatus('Pause toggle failed: ' + e.message, 'err');
+  }
+}
+
+async function loadVaultStats() {
+  try {
+    vaultStats = await api('/api/vault/stats');
+    renderSourceApps();
+    if (!vaultStats) return;
+    document.getElementById('vsAlgo').textContent = vaultStats.encryption_algo || 'AES-256-GCM';
+    document.getElementById('vsStorage').textContent = vaultStats.key_storage || 'Windows Credential Manager';
+    document.getElementById('vsFingerprint').textContent = vaultStats.key_fingerprint || '—';
+    document.getElementById('vsDbSize').textContent = fmtBytes(vaultStats.db_file_bytes);
+    document.getElementById('vsPayloadSize').textContent = fmtBytes(vaultStats.total_bytes);
+    document.getElementById('vsClipCounts').textContent = `${vaultStats.total_items ?? 0} / ${vaultStats.pinned_items ?? 0}`;
+    document.getElementById('vsImgSnipCounts').textContent = `${vaultStats.image_count ?? 0} / ${vaultStats.snippet_count ?? 0}`;
+  } catch (e) {}
+}
+
+function renderSourceApps() {
+  const el = document.getElementById('sourceAppsList');
+  const apps = (vaultStats && Array.isArray(vaultStats.source_apps)) ? vaultStats.source_apps : [];
+  if (!apps.length) {
+    el.innerHTML = `<div class="apps-empty">No captured apps yet</div>`;
+    return;
+  }
+  el.innerHTML = apps.map(([app, count]) => `
+    <button class="app-row ${curApp === app ? 'active' : ''}" type="button" onclick="setAppFilter('${esc(app)}')">
+      <span class="app-row-left">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;opacity:0.75"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
+        <span class="app-row-name" dir="auto">${esc(app || 'Unknown')}</span>
+      </span>
+      <span class="app-row-cnt">${Number(count || 0)}</span>
+    </button>`).join('');
+}
+
+async function exportVault() {
+  try {
+    const r = await fetch('/api/vault/export');
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const blob = await r.blob();
+    const day = new Date().toISOString().slice(0, 10);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `rusty-clips-vault-${day}.json`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+    flashStatus('Exported decrypted JSON vault snapshot', 'ok');
+  } catch (e) {
+    flashStatus('Export failed: ' + e.message, 'err');
+  }
+}
+
+let toastPreviewIdx = 0;
+const TOAST_TEST_KINDS = ['copied', 'queue', 'skipped', 'snippet', 'vault', 'ready', 'error'];
+
+async function testToast() {
+  const kind = TOAST_TEST_KINDS[toastPreviewIdx % TOAST_TEST_KINDS.length];
+  toastPreviewIdx++;
+  try {
+    await api('/api/toast/test', 'POST', { kind });
+    flashStatus(`Sent "${kind}" test toast`, 'ok', 1800);
+  } catch (e) {
+    flashStatus('Toast test failed: ' + e.message, 'err');
+  }
+}
+
+// ── Modals & Resizable Split ──
+function openConfirm(title, msg, onAccept) {
+  confirmCb = onAccept;
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmMsg').textContent = msg;
+  const btn = document.getElementById('confirmAcceptBtn');
+  btn.onclick = async () => {
+    closeConfirm();
+    if (confirmCb) {
+      try { await confirmCb(); } catch (e) { flashStatus(e.message, 'err'); }
+    }
+  };
+  document.getElementById('confirmModal').classList.add('open');
+}
+function closeConfirm() {
+  document.getElementById('confirmModal').classList.remove('open');
+}
+
+(function initSplitPane() {
+  const container = document.getElementById('clipsSplitContainer');
+  const handle = document.getElementById('clipsSplitHandle');
+  try {
+    const saved = parseFloat(localStorage.getItem('rc_split_ratio'));
+    if (isFinite(saved) && saved >= 26 && saved <= 70) {
+      container.style.setProperty('--clips-split', saved + '%');
+    }
+  } catch (e) {}
+  let dragging = false;
+  handle.addEventListener('mousedown', e => {
+    e.preventDefault();
+    dragging = true;
+    handle.classList.add('dragging');
+  });
+  handle.addEventListener('dblclick', () => {
+    container.style.setProperty('--clips-split', '44%');
+    try { localStorage.setItem('rc_split_ratio', '44'); } catch (e) {}
+  });
+  window.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    const rect = container.getBoundingClientRect();
+    const total = rect.width - 12;
+    if (total <= 560) return;
+    const leftPx = Math.max(280, Math.min(total - 320, e.clientX - rect.left));
+    const pct = (leftPx / total) * 100;
+    container.style.setProperty('--clips-split', pct.toFixed(2) + '%');
+    try { localStorage.setItem('rc_split_ratio', pct.toFixed(2)); } catch (e) {}
+  });
+  window.addEventListener('mouseup', () => {
+    if (dragging) { dragging = false; handle.classList.remove('dragging'); }
+  });
+})();
+
+// ── Command Palette ──
+function getQuickCommands() {
+  return [
+    { kind: 'cmd', title: 'Go to Clipboard Vault', sub: 'Browse & edit encrypted clips', badge: 'View', run: () => setView('clips') },
+    { kind: 'cmd', title: 'Go to Paste Queue', sub: 'Manage FIFO paste stack', badge: 'View', run: () => setView('queue') },
+    { kind: 'cmd', title: 'Go to Snippets & Macros', sub: 'Templates with {{date}}, {{uuid}}, {{clip}}', badge: 'View', run: () => setView('snippets') },
+    { kind: 'cmd', title: 'Go to Settings & Vault Security', sub: 'Win+V hook, blacklist, retention & export', badge: 'View', run: () => setView('settings') },
+    { kind: 'cmd', title: appState?.monitoring_paused ? 'Resume Clipboard Monitoring' : 'Pause Clipboard Monitoring', sub: 'Toggle clipboard listener', badge: 'Privacy', run: () => togglePause() },
+    { kind: 'cmd', title: appState?.queue_mode ? 'Turn Off Paste Queue Mode' : 'Turn On Paste Queue Mode', sub: 'Sequential FIFO copy-to-paste mode', badge: 'Queue', run: () => toggleQueueMode() },
+    { kind: 'cmd', title: 'Paste Next Queued Item', sub: 'Send next item in Paste Queue', badge: 'Ctrl+Shift+Q', run: () => pasteNextQueue() },
+    { kind: 'cmd', title: 'Switch to Quick Picker', sub: 'Open 420×580 compact Win+V launcher', badge: 'Picker', run: () => switchToPicker() },
+    { kind: 'cmd', title: 'Export Vault as JSON', sub: 'Download decrypted vault backup', badge: 'Export', run: () => exportVault() },
+    { kind: 'cmd', title: 'Send Test Toast', sub: 'Preview floating Rusty mascot toast', badge: 'Toast', run: () => testToast() }
+  ];
+}
+
+function openCmdPalette() {
+  const modal = document.getElementById('cmdModal');
+  const inp = document.getElementById('cmdInput');
+  modal.classList.add('open');
+  inp.value = '';
+  cmdActiveIdx = 0;
+  onCmdInput();
+  setTimeout(() => inp.focus(), 20);
+}
+function closeCmdPalette() {
+  document.getElementById('cmdModal').classList.remove('open');
+}
+function onCmdInput() {
+  const q = (document.getElementById('cmdInput').value || '').trim();
+  const ql = q.toLowerCase();
+  const cmds = getQuickCommands().filter(c => !ql || c.title.toLowerCase().includes(ql) || c.sub.toLowerCase().includes(ql));
+  if (!ql) {
+    renderCmdResults(cmds, clips.slice(0, 6).map(c => ({
+      kind: 'clip', title: c.preview || c.color_hex || `Clip #${c.id}`,
+      sub: `${c.source_app || c.kind} · ${fmtRelTime(c.updated_at || c.created_at)}`,
+      badge: getKindInfo(c).label,
+      run: () => { setView('clips'); selectClip(c.id); }
+    })));
+    return;
+  }
+  renderCmdResults(cmds, []);
+  clearTimeout(cmdDebounce);
+  cmdDebounce = setTimeout(async () => {
+    try {
+      const r = await api('/api/clips?q=' + encodeURIComponent(q) + '&limit=8&offset=0');
+      if (!document.getElementById('cmdModal').classList.contains('open')) return;
+      const hits = (r.items || []).map(c => ({
+        kind: 'clip', title: c.preview || c.color_hex || `Clip #${c.id}`,
+        sub: `${c.source_app || c.kind} · ${fmtRelTime(c.updated_at || c.created_at)}`,
+        badge: getKindInfo(c).label,
+        run: () => { setView('clips'); selectClip(c.id); }
+      }));
+      renderCmdResults(cmds, hits);
+    } catch (e) {}
+  }, 120);
+}
+
+function renderCmdResults(cmds, hits) {
+  cmdItems = [...hits, ...cmds];
+  if (cmdActiveIdx >= cmdItems.length) cmdActiveIdx = Math.max(0, cmdItems.length - 1);
+  const el = document.getElementById('cmdResults');
+  if (!cmdItems.length) {
+    el.innerHTML = `<div class="empty" style="padding:22px"><p>No matching clips or commands.</p></div>`;
+    return;
+  }
+  let html = '', idx = 0;
+  if (hits.length) {
+    html += `<div class="cmd-sec">Matching Clips</div>`;
+    hits.forEach(item => {
+      html += `<div class="cmd-item ${idx === cmdActiveIdx ? 'active' : ''}" onclick="execCmd(${idx})">
+        <div class="cmd-item-main">
+          <div class="cmd-item-title" dir="auto">${esc(item.title)}</div>
+          <div class="cmd-item-sub" dir="auto">${esc(item.sub)}</div>
+        </div>
+        <span class="kbd">${esc(item.badge)}</span>
+      </div>`;
+      idx++;
+    });
+  }
+  if (cmds.length) {
+    html += `<div class="cmd-sec">Studio Commands</div>`;
+    cmds.forEach(item => {
+      html += `<div class="cmd-item ${idx === cmdActiveIdx ? 'active' : ''}" onclick="execCmd(${idx})">
+        <div class="cmd-item-main">
+          <div class="cmd-item-title">${esc(item.title)}</div>
+          <div class="cmd-item-sub">${esc(item.sub)}</div>
+        </div>
+        <span class="kbd">${esc(item.badge)}</span>
+      </div>`;
+      idx++;
+    });
+  }
+  el.innerHTML = html;
+}
+
+function execCmd(idx) {
+  const item = cmdItems[idx];
+  closeCmdPalette();
+  if (item && item.run) item.run();
+}
+
+// ── Global Studio Shortcuts ──
+window.addEventListener('keydown', e => {
+  const key = e.key.toLowerCase();
+  const cmdOpen = document.getElementById('cmdModal').classList.contains('open');
+  const inEditable = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName || '');
+
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && key === 'k') {
+    e.preventDefault();
+    if (cmdOpen) closeCmdPalette(); else openCmdPalette();
+    return;
+  }
+  if (!inEditable && e.key === '/') {
+    e.preventDefault();
+    const sb = document.getElementById('sbSearch');
+    sb.focus();
+    sb.select();
+    return;
+  }
+  if (cmdOpen) {
+    if (e.key === 'Escape') { e.preventDefault(); closeCmdPalette(); return; }
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (cmdItems.length) cmdActiveIdx = (cmdActiveIdx + 1) % cmdItems.length;
+      document.querySelectorAll('#cmdResults .cmd-item').forEach((n, i) => {
+        n.classList.toggle('active', i === cmdActiveIdx);
+        if (i === cmdActiveIdx) n.scrollIntoView({ block: 'nearest' });
+      });
+      return;
+    }
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (cmdItems.length) cmdActiveIdx = (cmdActiveIdx - 1 + cmdItems.length) % cmdItems.length;
+      document.querySelectorAll('#cmdResults .cmd-item').forEach((n, i) => {
+        n.classList.toggle('active', i === cmdActiveIdx);
+        if (i === cmdActiveIdx) n.scrollIntoView({ block: 'nearest' });
+      });
+      return;
+    }
+    if (e.key === 'Enter') { e.preventDefault(); execCmd(cmdActiveIdx); return; }
+    return;
+  }
+
+  if ((e.ctrlKey || e.metaKey) && key === '\\') { e.preventDefault(); toggleFocusMode(); return; }
+  if ((e.ctrlKey || e.metaKey) && key === 't') { e.preventDefault(); api('/api/win', 'POST', { action: 'hide' }); return; }
+  if ((e.ctrlKey || e.metaKey) && key === 's') {
+    if (curView === 'clips' && clipDetail) { e.preventDefault(); saveClipText(); }
+    else if (curView === 'snippets') { e.preventDefault(); saveSnippet(); }
+    return;
+  }
+  if (e.key === 'Escape') {
+    if (document.getElementById('confirmModal').classList.contains('open')) {
+      closeConfirm();
+    }
+  }
+});
+
+// ── Init ──
+(async function init() {
+  await Promise.all([loadConfig(), loadVaultStats(), pollState()]);
+  await loadClips(true);
+  setInterval(pollState, 600);
+})();
+</script>
+</body>
+</html>
