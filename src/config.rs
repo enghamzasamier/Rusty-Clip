@@ -27,6 +27,7 @@ pub struct AppConfig {
     pub queue_mode: bool,
     pub show_capture_toasts: bool,
     pub show_skipped_toasts: bool,
+    pub link_preview_enabled: bool,
     pub plain_paste_shift_enter: bool,
     pub compact_mode: bool,
     pub blacklisted_processes: Vec<String>,
@@ -45,8 +46,9 @@ impl Default for AppConfig {
             privacy_auto_skip: true,
             monitoring_paused: false,
             queue_mode: false,
-            show_capture_toasts: true,
+            show_capture_toasts: false,
             show_skipped_toasts: true,
+            link_preview_enabled: true,
             plain_paste_shift_enter: true,
             compact_mode: false,
             blacklisted_processes: [
@@ -228,8 +230,9 @@ mod tests {
         assert!(cfg.privacy_auto_skip);
         assert!(!cfg.monitoring_paused);
         assert!(!cfg.queue_mode);
-        assert!(cfg.show_capture_toasts);
+        assert!(!cfg.show_capture_toasts);
         assert!(cfg.show_skipped_toasts);
+        assert!(cfg.link_preview_enabled);
         assert!(cfg.plain_paste_shift_enter);
         assert!(!cfg.compact_mode);
         assert!(cfg.blacklisted_processes.iter().any(|p| p == "Bitwarden.exe"));

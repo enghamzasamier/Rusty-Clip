@@ -1,8 +1,5 @@
-use image::imageops::FilterType;
 use tray_icon::menu::{Menu, MenuEvent, MenuId, MenuItem, PredefinedMenuItem};
 use tray_icon::{Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
-
-const LOGO_PNG: &[u8] = include_bytes!("../assets/logo.png");
 
 /// System tray controller and menu event receiver for Rusty Clips.
 pub struct AppTray {
@@ -86,15 +83,9 @@ impl AppTray {
     }
 }
 
-/// Decode `assets/logo.png` and resize to `size x size` RGBA8, falling back to procedural artwork on failure.
+/// Render crisp 4x-supersampled obsidian + molten-orange geometric clipboard icon for tray & window chrome.
 pub fn build_app_icon_rgba(size: u32) -> (Vec<u8>, u32, u32) {
     let target = size.max(1);
-    if let Ok(img) = image::load_from_memory(LOGO_PNG) {
-        let rgba = img
-            .resize_exact(target, target, FilterType::Lanczos3)
-            .to_rgba8();
-        return (rgba.into_raw(), target, target);
-    }
     fallback_app_icon_rgba(target)
 }
 

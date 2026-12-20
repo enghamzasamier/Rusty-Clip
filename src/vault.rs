@@ -197,6 +197,19 @@ impl ClipKind {
     }
 }
 
+/// Rich metadata extracted for an individual file in a `CF_HDROP` clip.
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct FilePreviewInfo {
+    pub path: String,
+    pub name: String,
+    pub ext: String,
+    pub size_bytes: u64,
+    pub is_dir: bool,
+    pub pdf_pages: Option<u32>,
+    pub text_excerpt: Option<String>,
+}
+
 /// Lightweight clipboard item summary exposed to list views and APIs.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ClipSummary {
@@ -214,11 +227,27 @@ pub struct ClipSummary {
     pub has_html: bool,
     pub has_rtf: bool,
     pub has_image: bool,
+    #[serde(default)]
+    pub has_thumbnail: bool,
     pub image_width: Option<u32>,
     pub image_height: Option<u32>,
     pub file_count: usize,
     pub color_hex: Option<String>,
     pub domain: Option<String>,
+    #[serde(default)]
+    pub link_title: Option<String>,
+    #[serde(default)]
+    pub link_description: Option<String>,
+    #[serde(default)]
+    pub link_site: Option<String>,
+    #[serde(default)]
+    pub file_ext: Option<String>,
+    #[serde(default)]
+    pub file_bytes: Option<u64>,
+    #[serde(default)]
+    pub pdf_pages: Option<u32>,
+    #[serde(default)]
+    pub file_excerpt: Option<String>,
     pub copy_count: i64,
     pub created_at: String,
     pub updated_at: String,
@@ -226,6 +255,7 @@ pub struct ClipSummary {
 
 /// Full decrypted clipboard payload (multi-format representation).
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(default)]
 pub struct ClipPayload {
     pub text: Option<String>,
     pub html: Option<String>,
@@ -233,6 +263,10 @@ pub struct ClipPayload {
     pub image_png: Option<Vec<u8>>,
     pub thumbnail_png: Option<Vec<u8>>,
     pub files: Vec<String>,
+    pub link_title: Option<String>,
+    pub link_description: Option<String>,
+    pub link_site: Option<String>,
+    pub file_meta: Vec<FilePreviewInfo>,
 }
 
 /// Detailed clipboard record combining summary metadata and decrypted textual/file formats.
@@ -244,7 +278,8 @@ pub struct ClipItemDetail {
     pub html: Option<String>,
     pub rtf: Option<String>,
     pub files: Vec<String>,
-    pub has_thumbnail: bool,
+    #[serde(default)]
+    pub file_meta: Vec<FilePreviewInfo>,
 }
 
 /// Input payload passed when capturing a new clipboard item.
@@ -301,7 +336,8 @@ pub struct VaultStats {
     pub source_apps: Vec<(String, usize)>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(default)]
 struct ClipMeta {
     preview: String,
     source_app: String,
@@ -309,7 +345,35 @@ struct ClipMeta {
     tags: Vec<String>,
     color_hex: Option<String>,
     domain: Option<String>,
+    link_title: Option<String>,
+    link_description: Option<String>,
+    link_site: Option<String>,
+    file_ext: Option<String>,
+    file_bytes: Option<u64>,
+    pdf_pages: Option<u32>,
+    file_excerpt: Option<String>,
     search_text: String,
+}
+
+impl ClipMeta {
+    fn from_summary(summary: &ClipSummary, search_text: String) -> Self {
+        Self {
+            preview: summary.preview.clone(),
+            source_app: summary.source_app.clone(),
+            source_title: summary.source_title.clone(),
+            tags: summary.tags.clone(),
+            color_hex: summary.color_hex.clone(),
+            domain: summary.domain.clone(),
+            link_title: summary.link_title.clone(),
+            link_description: summary.link_description.clone(),
+            link_site: summary.link_site.clone(),
+            file_ext: summary.file_ext.clone(),
+            file_bytes: summary.file_bytes,
+            pdf_pages: summary.pdf_pages,
+            file_excerpt: summary.file_excerpt.clone(),
+            search_text,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -508,11 +572,19 @@ impl Vault {
                     has_html,
                     has_rtf,
                     has_image,
+                    has_thumbnail,
                     image_width: image_width.and_then(|v| u32::try_from(v).ok()),
                     image_height: image_height.and_then(|v| u32::try_from(v).ok()),
                     file_count: file_count.max(0) as usize,
                     color_hex: meta.color_hex,
                     domain: meta.domain,
+                    link_title: meta.link_title,
+                    link_description: meta.link_description,
+                    link_site: meta.link_site,
+                    file_ext: meta.file_ext,
+                    file_bytes: meta.file_bytes,
+                    pdf_pages: meta.pdf_pages,
+                    file_excerpt: meta.file_excerpt,
                     copy_count,
                     created_at,
                     updated_at,
@@ -628,15 +700,7 @@ impl Vault {
                 updated_entry.summary.source_title = next_title.to_string();
             }
 
-            let meta = ClipMeta {
-                preview: updated_entry.summary.preview.clone(),
-                source_app: updated_entry.summary.source_app.clone(),
-                source_title: updated_entry.summary.source_title.clone(),
-                tags: updated_entry.summary.tags.clone(),
-                color_hex: updated_entry.summary.color_hex.clone(),
-                domain: updated_entry.summary.domain.clone(),
-                search_text: updated_entry.search_text.clone(),
-            };
+            let meta = ClipMeta::from_summary(&updated_entry.summary, updated_entry.search_text.clone());
             let meta_json = serde_json::to_vec(&meta)
                 .map_err(|e| format!("failed to serialize clip metadata: {e}"))?;
             let (meta_ct, meta_nonce) = encrypt_bytes(&inner.master_key, &meta_json)?;
@@ -681,9 +745,35 @@ impl Vault {
             .map_or(0, |s| s.chars().count());
         let line_count = payload.text.as_deref().map_or(0, count_lines);
 
-        let search_text = build_search_text(payload.text.as_deref(), &payload.files);
+        let search_text = build_search_text(
+            payload.text.as_deref(),
+            &payload.files,
+            payload.link_title.as_deref(),
+            payload.link_description.as_deref(),
+            &payload.file_meta,
+        );
         let source_app = input.source_app.trim().to_string();
         let source_title = input.source_title.trim().to_string();
+        let first_file = payload.file_meta.first();
+        let file_ext = first_file
+            .map(|f| {
+                if f.is_dir {
+                    "FOLDER".to_string()
+                } else {
+                    f.ext.clone()
+                }
+            })
+            .filter(|s| !s.is_empty());
+        let file_bytes = if payload.file_meta.is_empty() {
+            None
+        } else {
+            Some(payload.file_meta.iter().map(|f| f.size_bytes).sum())
+        };
+        let pdf_pages = payload.file_meta.iter().find_map(|f| f.pdf_pages);
+        let file_excerpt = payload
+            .file_meta
+            .iter()
+            .find_map(|f| f.text_excerpt.clone());
 
         let meta = ClipMeta {
             preview: input.preview.clone(),
@@ -692,6 +782,13 @@ impl Vault {
             tags: Vec::new(),
             color_hex: input.color_hex.clone(),
             domain: input.domain.clone(),
+            link_title: payload.link_title.clone(),
+            link_description: payload.link_description.clone(),
+            link_site: payload.link_site.clone(),
+            file_ext: file_ext.clone(),
+            file_bytes,
+            pdf_pages,
+            file_excerpt: file_excerpt.clone(),
             search_text: search_text.clone(),
         };
         let meta_json = serde_json::to_vec(&meta)
@@ -768,11 +865,19 @@ impl Vault {
             has_html,
             has_rtf,
             has_image,
+            has_thumbnail,
             image_width: input.image_width,
             image_height: input.image_height,
             file_count,
             color_hex: input.color_hex,
             domain: input.domain,
+            link_title: payload.link_title,
+            link_description: payload.link_description,
+            link_site: payload.link_site,
+            file_ext,
+            file_bytes,
+            pdf_pages,
+            file_excerpt,
             copy_count: 1,
             created_at: now.clone(),
             updated_at: now,
@@ -942,7 +1047,7 @@ impl Vault {
             html: payload.html,
             rtf: payload.rtf,
             files: payload.files,
-            has_thumbnail: indexed.has_thumbnail,
+            file_meta: payload.file_meta,
         }))
     }
 
@@ -1061,17 +1166,28 @@ impl Vault {
         let char_count = new_text.chars().count();
         let line_count = count_lines(new_text);
         let now = now_utc_iso();
-        let search_text = build_search_text(payload.text.as_deref(), &payload.files);
+        let search_text = build_search_text(
+            payload.text.as_deref(),
+            &payload.files,
+            payload.link_title.as_deref(),
+            payload.link_description.as_deref(),
+            &payload.file_meta,
+        );
 
-        let meta = ClipMeta {
-            preview: preview.clone(),
-            source_app: existing.summary.source_app.clone(),
-            source_title: existing.summary.source_title.clone(),
-            tags: existing.summary.tags.clone(),
-            color_hex: color_hex.clone(),
-            domain: domain.clone(),
-            search_text: search_text.clone(),
-        };
+        let mut updated_summary = existing.summary.clone();
+        updated_summary.kind = kind;
+        updated_summary.preview = preview;
+        updated_summary.byte_size = byte_size;
+        updated_summary.char_count = char_count;
+        updated_summary.line_count = line_count;
+        updated_summary.sha256 = sha256.clone();
+        updated_summary.has_html = false;
+        updated_summary.has_rtf = false;
+        updated_summary.color_hex = color_hex.clone();
+        updated_summary.domain = domain.clone();
+        updated_summary.updated_at = now.clone();
+
+        let meta = ClipMeta::from_summary(&updated_summary, search_text.clone());
         let meta_json = serde_json::to_vec(&meta)
             .map_err(|e| format!("failed to serialize clip metadata: {e}"))?;
         let (meta_ct, meta_nonce) = encrypt_bytes(&inner.master_key, &meta_json)?;
@@ -1102,19 +1218,6 @@ impl Vault {
                 ],
             )
             .map_err(|e| format!("failed to update clip text: {e}"))?;
-
-        let mut updated_summary = existing.summary;
-        updated_summary.kind = kind;
-        updated_summary.preview = preview;
-        updated_summary.byte_size = byte_size;
-        updated_summary.char_count = char_count;
-        updated_summary.line_count = line_count;
-        updated_summary.sha256 = sha256;
-        updated_summary.has_html = false;
-        updated_summary.has_rtf = false;
-        updated_summary.color_hex = color_hex;
-        updated_summary.domain = domain;
-        updated_summary.updated_at = now;
 
         let out = updated_summary.clone();
         inner.items.insert(
@@ -1169,15 +1272,7 @@ impl Vault {
         }
 
         item.summary.tags = cleaned;
-        let meta = ClipMeta {
-            preview: item.summary.preview.clone(),
-            source_app: item.summary.source_app.clone(),
-            source_title: item.summary.source_title.clone(),
-            tags: item.summary.tags.clone(),
-            color_hex: item.summary.color_hex.clone(),
-            domain: item.summary.domain.clone(),
-            search_text: item.search_text.clone(),
-        };
+        let meta = ClipMeta::from_summary(&item.summary, item.search_text.clone());
         let meta_json = serde_json::to_vec(&meta)
             .map_err(|e| format!("failed to serialize clip metadata: {e}"))?;
         let (meta_ct, meta_nonce) = encrypt_bytes(&inner.master_key, &meta_json)?;
@@ -1195,6 +1290,105 @@ impl Vault {
         }
 
         item.refresh_search_blob();
+        inner.items.insert(id, item);
+        Ok(true)
+    }
+
+    /// Enrich an existing URL clip with fetched link title, description, site name, and optional thumbnail.
+    pub fn update_link_preview(
+        &self,
+        id: i64,
+        title: Option<String>,
+        description: Option<String>,
+        site: Option<String>,
+        thumb_png: Option<Vec<u8>>,
+    ) -> Result<bool, String> {
+        let mut inner = self.lock_inner()?;
+        let Some(mut item) = inner.items.get(&id).cloned() else {
+            return Ok(false);
+        };
+        if item.summary.kind != ClipKind::Url {
+            return Ok(false);
+        }
+        let Some(mut payload) = inner.load_payload_only(id)? else {
+            return Ok(false);
+        };
+
+        if let Some(t) = title.filter(|s| !s.trim().is_empty()) {
+            item.summary.link_title = Some(t.clone());
+            payload.link_title = Some(t);
+        }
+        if let Some(d) = description.filter(|s| !s.trim().is_empty()) {
+            item.summary.link_description = Some(d.clone());
+            payload.link_description = Some(d);
+        }
+        if let Some(s) = site.filter(|s| !s.trim().is_empty()) {
+            item.summary.link_site = Some(s.clone());
+            payload.link_site = Some(s);
+        }
+
+        let new_thumb = thumb_png.filter(|b| !b.is_empty());
+        if new_thumb.is_some() {
+            item.summary.has_thumbnail = true;
+            item.has_thumbnail = true;
+        }
+
+        let search_text = build_search_text(
+            payload.text.as_deref(),
+            &payload.files,
+            payload.link_title.as_deref(),
+            payload.link_description.as_deref(),
+            &payload.file_meta,
+        );
+        item.search_text = search_text.clone();
+        item.refresh_search_blob();
+
+        let meta = ClipMeta::from_summary(&item.summary, search_text);
+        let meta_json = serde_json::to_vec(&meta)
+            .map_err(|e| format!("failed to serialize link preview metadata: {e}"))?;
+        let (meta_ct, meta_nonce) = encrypt_bytes(&inner.master_key, &meta_json)?;
+
+        let payload_encoded = encode_payload(&payload)?;
+        let (payload_ct, payload_nonce) = encrypt_bytes(&inner.master_key, &payload_encoded)?;
+
+        if let Some(ref thumb_bytes) = new_thumb {
+            let (t_ct, t_nonce) = encrypt_bytes(&inner.master_key, thumb_bytes)?;
+            inner
+                .conn
+                .execute(
+                    "UPDATE clips
+                     SET has_thumbnail = 1, meta_nonce = ?1, meta_ct = ?2,
+                         payload_nonce = ?3, payload_ct = ?4, thumb_nonce = ?5, thumb_ct = ?6
+                     WHERE id = ?7",
+                    params![
+                        meta_nonce.as_slice(),
+                        meta_ct,
+                        payload_nonce.as_slice(),
+                        payload_ct,
+                        t_nonce.as_slice(),
+                        t_ct,
+                        id,
+                    ],
+                )
+                .map_err(|e| format!("failed to save link preview with thumbnail: {e}"))?;
+        } else {
+            inner
+                .conn
+                .execute(
+                    "UPDATE clips
+                     SET meta_nonce = ?1, meta_ct = ?2, payload_nonce = ?3, payload_ct = ?4
+                     WHERE id = ?5",
+                    params![
+                        meta_nonce.as_slice(),
+                        meta_ct,
+                        payload_nonce.as_slice(),
+                        payload_ct,
+                        id,
+                    ],
+                )
+                .map_err(|e| format!("failed to save link preview metadata: {e}"))?;
+        }
+
         inner.items.insert(id, item);
         Ok(true)
     }
@@ -1487,7 +1681,7 @@ impl Vault {
                 html: payload.html,
                 rtf: payload.rtf,
                 files: payload.files,
-                has_thumbnail: indexed.has_thumbnail,
+                file_meta: payload.file_meta,
             });
         }
 
@@ -1601,10 +1795,34 @@ fn truncate_utf8_bytes(s: &str, max_bytes: usize) -> &str {
     &s[..end]
 }
 
-fn build_search_text(text: Option<&str>, files: &[String]) -> String {
+fn build_search_text(
+    text: Option<&str>,
+    files: &[String],
+    link_title: Option<&str>,
+    link_description: Option<&str>,
+    file_meta: &[FilePreviewInfo],
+) -> String {
     let mut out = String::new();
     if let Some(t) = text {
         out.push_str(truncate_utf8_bytes(t, MAX_SEARCH_TEXT_BYTES));
+    }
+    if let Some(lt) = link_title
+        && !lt.is_empty()
+    {
+        if !out.is_empty() {
+            out.push('\n');
+        }
+        let remaining = MAX_SEARCH_TEXT_BYTES.saturating_sub(out.len());
+        out.push_str(truncate_utf8_bytes(lt, remaining));
+    }
+    if let Some(ld) = link_description
+        && !ld.is_empty()
+    {
+        if !out.is_empty() {
+            out.push('\n');
+        }
+        let remaining = MAX_SEARCH_TEXT_BYTES.saturating_sub(out.len());
+        out.push_str(truncate_utf8_bytes(ld, remaining));
     }
     if !files.is_empty() {
         if !out.is_empty() {
@@ -1613,6 +1831,17 @@ fn build_search_text(text: Option<&str>, files: &[String]) -> String {
         let joined = files.join("\n");
         let remaining = MAX_SEARCH_TEXT_BYTES.saturating_sub(out.len());
         out.push_str(truncate_utf8_bytes(&joined, remaining));
+    }
+    for fm in file_meta {
+        if let Some(ref ex) = fm.text_excerpt
+            && !ex.is_empty()
+        {
+            if !out.is_empty() {
+                out.push('\n');
+            }
+            let remaining = MAX_SEARCH_TEXT_BYTES.saturating_sub(out.len());
+            out.push_str(truncate_utf8_bytes(ex, remaining));
+        }
     }
     out
 }
@@ -1629,6 +1858,15 @@ fn build_search_blob_lower(summary: &ClipSummary, search_text: &str) -> String {
     }
     if let Some(ref domain) = summary.domain {
         parts.push(domain.as_str());
+    }
+    if let Some(ref title) = summary.link_title {
+        parts.push(title.as_str());
+    }
+    if let Some(ref site) = summary.link_site {
+        parts.push(site.as_str());
+    }
+    if let Some(ref ext) = summary.file_ext {
+        parts.push(ext.as_str());
     }
     let mut joined = parts.join("\n");
     for tag in &summary.tags {
@@ -1678,6 +1916,30 @@ fn encode_payload(payload: &ClipPayload) -> Result<Vec<u8>, String> {
     for file in &payload.files {
         write_blob(&mut buf, file.as_bytes())?;
     }
+
+    if payload.link_title.is_some()
+        || payload.link_description.is_some()
+        || payload.link_site.is_some()
+        || !payload.file_meta.is_empty()
+    {
+        #[derive(Serialize)]
+        struct PayloadExt<'a> {
+            link_title: &'a Option<String>,
+            link_description: &'a Option<String>,
+            link_site: &'a Option<String>,
+            file_meta: &'a [FilePreviewInfo],
+        }
+        let ext = PayloadExt {
+            link_title: &payload.link_title,
+            link_description: &payload.link_description,
+            link_site: &payload.link_site,
+            file_meta: &payload.file_meta,
+        };
+        let ext_bytes = serde_json::to_vec(&ext)
+            .map_err(|e| format!("failed to serialize payload preview extension: {e}"))?;
+        buf.extend_from_slice(b"RCX1");
+        write_blob(&mut buf, &ext_bytes)?;
+    }
     Ok(buf)
 }
 
@@ -1718,6 +1980,29 @@ fn decode_payload(raw: &[u8]) -> Result<ClipPayload, String> {
         files.push(read_string(raw, &mut pos)?);
     }
 
+    let mut link_title = None;
+    let mut link_description = None;
+    let mut link_site = None;
+    let mut file_meta = Vec::new();
+    if raw.get(pos..pos + 4) == Some(b"RCX1") {
+        pos += 4;
+        let ext_bytes = read_bytes(raw, &mut pos)?;
+        #[derive(Deserialize, Default)]
+        #[serde(default)]
+        struct PayloadExtOwned {
+            link_title: Option<String>,
+            link_description: Option<String>,
+            link_site: Option<String>,
+            file_meta: Vec<FilePreviewInfo>,
+        }
+        if let Ok(ext) = serde_json::from_slice::<PayloadExtOwned>(&ext_bytes) {
+            link_title = ext.link_title;
+            link_description = ext.link_description;
+            link_site = ext.link_site;
+            file_meta = ext.file_meta;
+        }
+    }
+
     Ok(ClipPayload {
         text,
         html,
@@ -1725,6 +2010,10 @@ fn decode_payload(raw: &[u8]) -> Result<ClipPayload, String> {
         image_png,
         thumbnail_png: None,
         files,
+        link_title,
+        link_description,
+        link_site,
+        file_meta,
     })
 }
 
@@ -2881,7 +3170,7 @@ mod tests {
                 .get_clip_detail(img_sum.id)
                 .expect("detail")
                 .expect("some detail");
-            assert!(detail.has_thumbnail);
+            assert!(detail.summary.has_thumbnail);
 
             // Insert URL and Code clips, test filtering, search, tags, stats, and export.
             let (url_sum, _) = vault

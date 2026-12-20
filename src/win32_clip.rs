@@ -1,5 +1,6 @@
 use std::ffi::c_void;
-use std::io::Cursor;
+use std::fs::File;
+use std::io::{Cursor, Read, Seek, SeekFrom};
 use std::mem::size_of;
 use std::path::Path;
 use std::ptr::{copy_nonoverlapping, null_mut};
@@ -12,9 +13,14 @@ use image::imageops::FilterType;
 use image::{DynamicImage, ImageFormat, RgbaImage};
 use windows::Win32::Foundation::{
     BOOL, CloseHandle, GlobalFree, HANDLE, HGLOBAL, HINSTANCE, HWND, LPARAM, LRESULT, POINT,
-    WPARAM,
+    S_FALSE, S_OK, SIZE, WPARAM,
 };
-use windows::Win32::Graphics::Gdi::{BI_BITFIELDS, BI_RGB, BITMAPINFOHEADER, ClientToScreen};
+use windows::Win32::Graphics::Gdi::{
+    BI_BITFIELDS, BI_RGB, BITMAP, BITMAPINFO, BITMAPINFOHEADER, ClientToScreen,
+    CreateCompatibleDC, DIB_RGB_COLORS, DeleteDC, DeleteObject, GetDIBits, GetObjectW, HBITMAP,
+    HGDIOBJ,
+};
+use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize};
 use windows::Win32::System::DataExchange::{
     AddClipboardFormatListener, CloseClipboard, EmptyClipboard, GetClipboardData,
     GetClipboardOwner, IsClipboardFormatAvailable, OpenClipboard, RegisterClipboardFormatW,
@@ -33,7 +39,10 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     KEYEVENTF_KEYUP, SendInput, VIRTUAL_KEY, VK_CONTROL, VK_LMENU, VK_LSHIFT, VK_LWIN, VK_MENU,
     VK_RMENU, VK_RSHIFT, VK_RWIN, VK_SHIFT, VK_V,
 };
-use windows::Win32::UI::Shell::{DROPFILES, DragQueryFileW, HDROP};
+use windows::Win32::UI::Shell::{
+    DROPFILES, DragQueryFileW, HDROP, IShellItemImageFactory, SHCreateItemFromParsingName,
+    SIIGBF_BIGGERSIZEOK, SIIGBF_RESIZETOFIT, SIIGBF_THUMBNAILONLY,
+};
 use windows::Win32::UI::WindowsAndMessaging::{
     BringWindowToTop, CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW,
     GUITHREADINFO, GWLP_USERDATA, GetCursorPos, GetForegroundWindow, GetGUIThreadInfo, GetMessageW,
@@ -44,7 +53,9 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::{PCWSTR, PWSTR};
 
-use crate::vault::{ClipKind, ClipPayload, classify_text, make_preview, sha256_hex};
+use crate::vault::{
+    ClipKind, ClipPayload, FilePreviewInfo, classify_text, make_preview, sha256_hex,
+};
 
 const CF_DIB: u32 = 8;
 const CF_UNICODETEXT: u32 = 13;
@@ -559,31 +570,379 @@ fn handle_clipboard_update(hwnd: HWND, ctx: &ListenerContext) {
         }
     }
 
-    let _clip = match ClipboardGuard::open(hwnd) {
-        Ok(g) => g,
-        Err(err) => {
-            eprintln!("[rusty-clips][win32_clip] {err}");
+    let mut captured = {
+        let _clip = match ClipboardGuard::open(hwnd) {
+            Ok(g) => g,
+            Err(err) => {
+                eprintln!("[rusty-clips][win32_clip] {err}");
+                return;
+            }
+        };
+
+        if ctx.privacy_auto_skip.load(Ordering::Relaxed) && is_sensitive_clipboard(&ctx.formats) {
+            (ctx.on_event)(ClipboardEvent::SkippedSensitive {
+                reason: "Protected/password manager clipboard format".to_string(),
+                source_app,
+            });
             return;
         }
-    };
 
-    if ctx.privacy_auto_skip.load(Ordering::Relaxed) && is_sensitive_clipboard(&ctx.formats) {
-        (ctx.on_event)(ClipboardEvent::SkippedSensitive {
-            reason: "Protected/password manager clipboard format".to_string(),
-            source_app,
-        });
-        return;
-    }
-
-    let Some(captured) = capture_open_clipboard(&ctx.formats, source_app, source_title) else {
-        return;
+        let Some(captured) = capture_open_clipboard(&ctx.formats, source_app, source_title) else {
+            return;
+        };
+        captured
     };
 
     if ctx.self_write.should_ignore(&captured.sha256) {
         return;
     }
 
+    enrich_captured_clipboard(&mut captured);
+
     (ctx.on_event)(ClipboardEvent::Captured(captured));
+}
+
+fn enrich_captured_clipboard(captured: &mut CapturedClipboard) {
+    if captured.kind == ClipKind::Files && !captured.payload.files.is_empty() {
+        let file_meta: Vec<FilePreviewInfo> = captured
+            .payload
+            .files
+            .iter()
+            .take(32)
+            .map(|p| extract_file_preview_info(p))
+            .collect();
+        let primary_path = captured.payload.files[0].clone();
+        captured.payload.file_meta = file_meta;
+        if captured.payload.thumbnail_png.is_none() {
+            captured.payload.thumbnail_png = extract_file_thumbnail_png(&primary_path);
+        }
+    } else if captured.kind == ClipKind::Url
+        && let Some(ref url) = captured.payload.text
+    {
+        let (site, title) = crate::link_preview::instant_link_hint(url);
+        if captured.payload.link_site.is_none() {
+            captured.payload.link_site = site;
+        }
+        if captured.payload.link_title.is_none() {
+            captured.payload.link_title = title;
+        }
+    }
+}
+
+fn extract_file_preview_info(path_str: &str) -> FilePreviewInfo {
+    let path = Path::new(path_str);
+    let name = path
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or(path_str)
+        .to_string();
+    let meta = std::fs::metadata(path).ok();
+    let is_dir = meta.as_ref().is_some_and(|m| m.is_dir());
+    let size_bytes = meta
+        .as_ref()
+        .filter(|m| m.is_file())
+        .map_or(0, |m| m.len());
+    let ext = if is_dir {
+        "FOLDER".to_string()
+    } else {
+        path.extension()
+            .and_then(|s| s.to_str())
+            .map(|s| s.trim().to_ascii_uppercase())
+            .unwrap_or_default()
+    };
+
+    let pdf_pages = if !is_dir && ext == "PDF" {
+        estimate_pdf_pages_from_file(path)
+    } else {
+        None
+    };
+
+    let text_excerpt = if !is_dir && is_text_preview_ext(&ext) && size_bytes > 0 {
+        read_text_file_excerpt(path, 1536, 260)
+    } else {
+        None
+    };
+
+    FilePreviewInfo {
+        path: path_str.to_string(),
+        name,
+        ext,
+        size_bytes,
+        is_dir,
+        pdf_pages,
+        text_excerpt,
+    }
+}
+
+fn is_text_preview_ext(ext: &str) -> bool {
+    matches!(
+        ext,
+        "TXT"
+            | "MD"
+            | "JSON"
+            | "TOML"
+            | "YAML"
+            | "YML"
+            | "CSV"
+            | "LOG"
+            | "RS"
+            | "TS"
+            | "TSX"
+            | "JS"
+            | "JSX"
+            | "PY"
+            | "HTML"
+            | "CSS"
+            | "SQL"
+            | "XML"
+            | "INI"
+            | "SH"
+            | "PS1"
+            | "ENV"
+            | "C"
+            | "CPP"
+            | "H"
+            | "GO"
+            | "JAVA"
+    )
+}
+
+fn read_text_file_excerpt(path: &Path, read_cap: usize, max_chars: usize) -> Option<String> {
+    let mut f = File::open(path).ok()?;
+    let mut buf = vec![0u8; read_cap];
+    let n = f.read(&mut buf).ok()?;
+    if n == 0 {
+        return None;
+    }
+    buf.truncate(n);
+    // Reject binary files containing NUL bytes.
+    if buf.contains(&0) {
+        return None;
+    }
+    let mut valid_len = buf.len();
+    while valid_len > 0 && std::str::from_utf8(&buf[..valid_len]).is_err() {
+        valid_len -= 1;
+        if buf.len() - valid_len > 4 {
+            return None;
+        }
+    }
+    let text = std::str::from_utf8(&buf[..valid_len]).ok()?;
+    let snippet = make_preview(text, max_chars);
+    if snippet.is_empty() {
+        None
+    } else {
+        Some(snippet)
+    }
+}
+
+fn estimate_pdf_pages_from_file(path: &Path) -> Option<u32> {
+    let mut f = File::open(path).ok()?;
+    let file_len = f.metadata().ok()?.len();
+    let chunk_size: usize = 128 * 1024;
+    let mut combined = Vec::new();
+
+    if file_len <= (chunk_size as u64) * 2 {
+        let mut all = Vec::with_capacity(file_len as usize);
+        f.read_to_end(&mut all).ok()?;
+        combined = all;
+    } else {
+        let mut head = vec![0u8; chunk_size];
+        let nh = f.read(&mut head).ok()?;
+        head.truncate(nh);
+        combined.extend_from_slice(&head);
+
+        let tail_start = file_len.saturating_sub(chunk_size as u64);
+        f.seek(SeekFrom::Start(tail_start)).ok()?;
+        let mut tail = vec![0u8; chunk_size];
+        let nt = f.read(&mut tail).ok()?;
+        tail.truncate(nt);
+        combined.extend_from_slice(&tail);
+    }
+
+    estimate_pdf_pages_from_bytes(&combined)
+}
+
+fn estimate_pdf_pages_from_bytes(bytes: &[u8]) -> Option<u32> {
+    let text = String::from_utf8_lossy(bytes);
+    let mut max_count: Option<u32> = None;
+
+    for (idx, _) in text.match_indices("/Type") {
+        let window_end = (idx + 180).min(text.len());
+        let win = &text[idx..window_end];
+        let after_type = win["/Type".len()..].trim_start();
+        if after_type.starts_with("/Pages") {
+            if let Some(c_idx) = win.find("/Count") {
+                let digits: String = win[c_idx + "/Count".len()..]
+                    .trim_start()
+                    .chars()
+                    .take_while(|c| c.is_ascii_digit())
+                    .collect();
+                if let Ok(n) = digits.parse::<u32>()
+                    && n > 0
+                {
+                    max_count = Some(max_count.map_or(n, |cur| cur.max(n)));
+                }
+            }
+        }
+    }
+
+    if max_count.is_some() {
+        return max_count;
+    }
+
+    // Fallback: count individual `/Type /Page` leaf declarations when /Pages wasn't near head/tail.
+    let mut page_objs = 0u32;
+    for (idx, _) in text.match_indices("/Type") {
+        let window_end = (idx + 28).min(text.len());
+        let after_type = text[idx + "/Type".len()..window_end].trim_start();
+        if after_type.starts_with("/Page") && !after_type.starts_with("/Pages") {
+            page_objs += 1;
+        }
+    }
+    if page_objs > 0 { Some(page_objs) } else { None }
+}
+
+fn extract_file_thumbnail_png(path_str: &str) -> Option<Vec<u8>> {
+    let path = Path::new(path_str);
+    let ext = path
+        .extension()
+        .and_then(|s| s.to_str())
+        .map(|s| s.to_ascii_lowercase())
+        .unwrap_or_default();
+
+    // Fast path for standard raster images (avoids shell cache misses on newly saved files).
+    if matches!(ext.as_str(), "png" | "jpg" | "jpeg" | "bmp" | "gif")
+        && let Ok(meta) = std::fs::metadata(path)
+        && meta.is_file()
+        && meta.len() <= 20 * 1024 * 1024
+        && let Ok(img) = image::open(path)
+    {
+        let (w, h) = (img.width(), img.height());
+        if w > 0 && h > 0 {
+            let thumb = if w > 256 || h > 256 {
+                img.resize(256, 256, FilterType::Triangle)
+            } else {
+                img
+            };
+            if let Ok(png) = encode_png(&thumb) {
+                return Some(png);
+            }
+        }
+    }
+
+    extract_shell_thumbnail_png(path_str)
+}
+
+fn extract_shell_thumbnail_png(path_str: &str) -> Option<Vec<u8>> {
+    struct CoInitGuard(bool);
+    impl Drop for CoInitGuard {
+        fn drop(&mut self) {
+            if self.0 {
+                unsafe { CoUninitialize() };
+            }
+        }
+    }
+    struct HBitmapGuard(HBITMAP);
+    impl Drop for HBitmapGuard {
+        fn drop(&mut self) {
+            if !self.0.0.is_null() {
+                unsafe {
+                    let _ = DeleteObject(HGDIOBJ(self.0.0));
+                }
+            }
+        }
+    }
+    struct DcGuard(windows::Win32::Graphics::Gdi::HDC);
+    impl Drop for DcGuard {
+        fn drop(&mut self) {
+            if !self.0.0.is_null() {
+                unsafe {
+                    let _ = DeleteDC(self.0);
+                }
+            }
+        }
+    }
+
+    let hr = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
+    let _co_guard = CoInitGuard(hr == S_OK || hr == S_FALSE);
+
+    let wide: Vec<u16> = path_str.encode_utf16().chain(std::iter::once(0)).collect();
+    let factory: IShellItemImageFactory =
+        unsafe { SHCreateItemFromParsingName(PCWSTR(wide.as_ptr()), None) }.ok()?;
+
+    let size = SIZE { cx: 256, cy: 256 };
+    let hbm = unsafe {
+        factory
+            .GetImage(size, SIIGBF_THUMBNAILONLY | SIIGBF_BIGGERSIZEOK)
+            .or_else(|_| factory.GetImage(SIZE { cx: 160, cy: 160 }, SIIGBF_RESIZETOFIT | SIIGBF_BIGGERSIZEOK))
+    }
+    .ok()?;
+    let _hbm_guard = HBitmapGuard(hbm);
+
+    let mut bm = BITMAP::default();
+    if unsafe {
+        GetObjectW(
+            HGDIOBJ(hbm.0),
+            size_of::<BITMAP>() as i32,
+            Some((&raw mut bm).cast()),
+        )
+    } == 0
+    {
+        return None;
+    }
+
+    let width = u32::try_from(bm.bmWidth).ok()?;
+    let height = u32::try_from(bm.bmHeight.abs()).ok()?;
+    if width == 0 || height == 0 || width > 2048 || height > 2048 {
+        return None;
+    }
+
+    let hdc = unsafe { CreateCompatibleDC(None) };
+    if hdc.0.is_null() {
+        return None;
+    }
+    let _dc_guard = DcGuard(hdc);
+
+    let mut bmi = BITMAPINFO::default();
+    bmi.bmiHeader = BITMAPINFOHEADER {
+        biSize: size_of::<BITMAPINFOHEADER>() as u32,
+        biWidth: width as i32,
+        biHeight: -(height as i32), // top-down
+        biPlanes: 1,
+        biBitCount: 32,
+        biCompression: BI_RGB.0,
+        ..Default::default()
+    };
+
+    let byte_len = (width as usize).checked_mul(height as usize)?.checked_mul(4)?;
+    let mut bgra = vec![0u8; byte_len];
+    let rows = unsafe {
+        GetDIBits(
+            hdc,
+            hbm,
+            0,
+            height,
+            Some(bgra.as_mut_ptr().cast()),
+            &mut bmi,
+            DIB_RGB_COLORS,
+        )
+    };
+    if rows == 0 {
+        return None;
+    }
+
+    let all_zero_alpha = bgra.chunks_exact(4).all(|px| px[3] == 0);
+    let mut rgba = Vec::with_capacity(byte_len);
+    for px in bgra.chunks_exact(4) {
+        let a = if all_zero_alpha { 255 } else { px[3] };
+        rgba.push(px[2]);
+        rgba.push(px[1]);
+        rgba.push(px[0]);
+        rgba.push(a);
+    }
+
+    let img = RgbaImage::from_raw(width, height, rgba)?;
+    encode_png(&DynamicImage::ImageRgba8(img)).ok()
 }
 
 fn is_sensitive_clipboard(formats: &ClipboardFormats) -> bool {
@@ -1827,5 +2186,23 @@ mod tests {
         assert_eq!(decoded.dimensions(), (640, 320));
         assert_eq!(decoded.get_pixel(0, 0).0, [12, 34, 56, 255]);
         assert_eq!(decoded.get_pixel(639, 319).0, [200, 150, 100, 128]);
+    }
+
+    #[test]
+    fn estimates_pdf_page_count_from_catalog_and_extracts_file_meta() {
+        let sample_pdf = b"%PDF-1.7\n1 0 obj\n<< /Type /Pages /Count 14 /Kids [2 0 R] >>\nendobj\n";
+        assert_eq!(estimate_pdf_pages_from_bytes(sample_pdf), Some(14));
+
+        let fallback_pdf = b"%PDF-1.4\n<< /Type /Page >>\n<< /Type /Page >>\n<< /Type /Page >>\n";
+        assert_eq!(estimate_pdf_pages_from_bytes(fallback_pdf), Some(3));
+
+        let tmp = std::env::temp_dir().join(format!("rc_file_meta_{}.rs", std::process::id()));
+        std::fs::write(&tmp, "pub fn hello() -> &'static str { \"world\" }\n").unwrap();
+        let info = extract_file_preview_info(&tmp.to_string_lossy());
+        assert_eq!(info.ext, "RS");
+        assert!(!info.is_dir);
+        assert!(info.size_bytes > 10);
+        assert!(info.text_excerpt.as_deref().unwrap_or("").contains("pub fn hello"));
+        let _ = std::fs::remove_file(&tmp);
     }
 }

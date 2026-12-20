@@ -3,37 +3,31 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Rusty Clips Quick Picker</title>
+<title>Rusty Clips</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #09090b;
-    --card: #111115;
-    --card-2: #17171e;
-    --surface: #111116;
+    --bg: #0c0c0f;
+    --surface: #131318;
+    --card: #16161c;
+    --card-hover: #1b1b23;
+    --card-active: #1e1815;
     --border: rgba(255, 255, 255, 0.085);
     --border-soft: rgba(255, 255, 255, 0.055);
-    --text: #f6f6f9;
-    --text-2: #d6d6e0;
-    --muted: #8c8c9e;
-    --dim: #5e5e69;
+    --text: #f4f4f7;
+    --text-2: #d4d4de;
+    --muted: #8b8b9c;
+    --dim: #5e5e6c;
 
     --orange: #ff6b22;
     --orange-hi: #ff944d;
     --orange-soft: rgba(255, 107, 34, 0.14);
-    --orange-glow: rgba(255, 107, 34, 0.34);
-    --orange-border: rgba(255, 107, 34, 0.45);
+    --orange-border: rgba(255, 107, 34, 0.48);
 
     --emerald: #22c55e;
-    --emerald-soft: rgba(34, 197, 94, 0.14);
-    --emerald-border: rgba(34, 197, 94, 0.40);
     --warn: #e5a344;
-    --warn-soft: rgba(229, 163, 68, 0.14);
-    --warn-border: rgba(229, 163, 68, 0.42);
     --danger: #f04a4a;
-    --danger-soft: rgba(240, 74, 74, 0.16);
-    --danger-border: rgba(240, 74, 74, 0.46);
 
     --font-ui: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', 'Segoe UI', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
@@ -48,215 +42,155 @@
   }
   input, button { font-family: inherit; }
   input { user-select: text; }
-
-  .num, .kbd, .c-time, .c-meta, .c-slot, .stat-num { font-variant-numeric: tabular-nums; }
+  .num, .kbd, .c-time, .c-slot, .c-meta { font-variant-numeric: tabular-nums; }
 
   @keyframes shellIn {
-    from { opacity: 0; transform: translateY(6px) scale(0.985); }
+    from { opacity: 0; transform: translateY(4px) scale(0.99); }
     to { opacity: 1; transform: translateY(0) scale(1); }
-  }
-  @keyframes dotPulse {
-    0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.52); }
-    70% { box-shadow: 0 0 0 5px rgba(34, 197, 94, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
-  }
-  @keyframes queuePulse {
-    0% { box-shadow: 0 0 0 0 rgba(255, 107, 34, 0.56); }
-    70% { box-shadow: 0 0 0 6px rgba(255, 107, 34, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(255, 107, 34, 0); }
   }
 
   .shell {
     height: 100%; display: flex; flex-direction: column;
-    border-radius: 16px; overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.095);
+    border-radius: 12px; overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.11);
     background:
-      radial-gradient(circle at 22% -4%, rgba(255, 107, 34, 0.24), transparent 44%),
-      radial-gradient(circle at 88% 106%, rgba(255, 107, 34, 0.08), transparent 40%),
+      radial-gradient(ellipse 300px 110px at 18% 0%, rgba(255, 107, 34, 0.14), transparent 72%),
       var(--bg);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
-    animation: shellIn 0.2s cubic-bezier(.16, 1, .3, 1);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    animation: shellIn 0.14s cubic-bezier(.16, 1, .3, 1);
   }
 
-  /* ── Header ── */
+  /* ── Compact Windows 11-Inspired Header ── */
   .head {
-    flex-shrink: 0;
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    padding: 8px 10px 7px;
+    flex-shrink: 0; height: 36px; padding: 0 9px 0 11px;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
     border-bottom: 1px solid var(--border-soft);
-    background: rgba(12, 12, 16, 0.80);
+    background: rgba(16, 16, 21, 0.86);
   }
   .brand { display: flex; align-items: center; gap: 7px; min-width: 0; }
-  .brand-logo {
-    width: 21px; height: 21px; border-radius: 6.5px; object-fit: cover; flex-shrink: 0;
-    box-shadow: 0 0 12px rgba(255, 107, 34, 0.30);
+  .brand-mark {
+    width: 18px; height: 18px; border-radius: 5px;
+    background: var(--orange-soft); border: 1px solid var(--orange-border);
+    color: var(--orange-hi); display: grid; place-items: center; flex-shrink: 0;
   }
   .brand-name {
-    font-size: 13.5px; font-weight: 800; letter-spacing: -0.03em; color: #fff;
+    font-size: 12.5px; font-weight: 700; letter-spacing: -0.02em; color: #fff;
     white-space: nowrap;
   }
+  .state-dot-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 1.5px 6px; border-radius: 99px;
+    border: 1px solid var(--border-soft); background: rgba(255, 255, 255, 0.04);
+    font-family: var(--font-mono); font-size: 8.6px; font-weight: 700;
+    letter-spacing: 0.05em; color: var(--muted);
+  }
+  .state-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--emerald); }
+  .state-dot-pill.paused { color: #f6cc84; border-color: rgba(229, 163, 68, 0.35); background: rgba(229, 163, 68, 0.10); }
+  .state-dot-pill.paused .state-dot { background: var(--warn); }
+  .state-dot-pill.queue { color: #ffb98a; border-color: var(--orange-border); background: var(--orange-soft); }
+  .state-dot-pill.queue .state-dot { background: var(--orange-hi); }
 
-  /* Rusty micro-status orb + badge */
-  .rusty-badge-wrap {
-    display: inline-flex; align-items: center; gap: 5px;
-    padding: 2px 7px 2px 3px; border-radius: 99px;
-    border: 1px solid var(--border); background: var(--card-2);
-    transition: all 0.18s;
-  }
-  .rusty-badge-wrap.live {
-    background: var(--emerald-soft); border-color: var(--emerald-border);
-  }
-  .rusty-badge-wrap.paused {
-    background: var(--warn-soft); border-color: var(--warn-border);
-  }
-  .rusty-badge-wrap.queue {
-    background: var(--orange-soft); border-color: var(--orange-border);
-  }
-  .mini-mascot {
-    width: 17px; height: 17px; border-radius: 99px; background: #0c0c10;
-    border: 1px solid rgba(255, 107, 34, 0.32);
-    display: grid; place-items: center; overflow: hidden; flex-shrink: 0;
-  }
-  .rusty-badge-wrap.queue .mini-mascot {
-    border-color: var(--orange-hi);
-    animation: queuePulse 1.7s ease-out infinite;
-  }
-  .rusty-badge-wrap.paused .mini-mascot {
-    border-color: var(--warn);
-    opacity: 0.72;
-  }
-  .mini-mascot img {
-    width: 16px; height: 16px; object-fit: contain; mix-blend-mode: lighten;
-  }
-  .status-dot {
-    width: 5px; height: 5px; border-radius: 50%; background: var(--muted); flex-shrink: 0;
-  }
-  .rusty-badge-wrap.live .status-dot { background: var(--emerald); animation: dotPulse 2s ease-out infinite; }
-  .rusty-badge-wrap.paused .status-dot { background: var(--warn); }
-  .rusty-badge-wrap.queue .status-dot { background: var(--orange-hi); animation: queuePulse 1.4s ease-out infinite; }
-  .status-txt {
-    font-family: var(--font-mono); font-size: 9px; font-weight: 800;
-    letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-2);
-    font-variant-numeric: tabular-nums; white-space: nowrap;
-  }
-  .rusty-badge-wrap.live .status-txt { color: #86efac; }
-  .rusty-badge-wrap.paused .status-txt { color: #f6cc84; }
-  .rusty-badge-wrap.queue .status-txt { color: #ffb98a; }
-
-  .head-btns { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+  .head-btns { display: flex; align-items: center; gap: 2px; }
   .icon-btn {
-    width: 25px; height: 25px; border: 1px solid transparent; border-radius: 7px;
+    width: 24px; height: 24px; border: 1px solid transparent; border-radius: 6px;
     background: transparent; color: var(--muted); display: grid; place-items: center;
-    cursor: pointer; transition: all 0.14s; position: relative;
+    cursor: pointer; transition: all 0.11s;
   }
-  .icon-btn:hover { background: var(--card-2); border-color: var(--border); color: #fff; }
-  .icon-btn.active-warn {
-    background: var(--warn-soft); border-color: var(--warn-border); color: #f6cc84;
-  }
-  .icon-btn.active-orange {
-    background: var(--orange-soft); border-color: var(--orange-border); color: var(--orange-hi);
-    box-shadow: 0 0 10px rgba(255, 107, 34, 0.22);
-  }
-  .icon-btn.close:hover { background: var(--danger-soft); border-color: var(--danger-border); color: #fecaca; }
+  .icon-btn:hover { background: rgba(255, 255, 255, 0.07); border-color: var(--border); color: #fff; }
+  .icon-btn.active-warn { background: rgba(229, 163, 68, 0.14); border-color: rgba(229, 163, 68, 0.4); color: #f6cc84; }
+  .icon-btn.active-orange { background: var(--orange-soft); border-color: var(--orange-border); color: var(--orange-hi); }
+  .icon-btn.close:hover { background: rgba(240, 74, 74, 0.18); border-color: rgba(240, 74, 74, 0.42); color: #fecaca; }
 
-  /* ── Search + Filter Strip ── */
+  /* ── Search + Slim Filter Strip ── */
   .controls {
-    flex-shrink: 0; padding: 7px 10px 6px;
-    display: flex; flex-direction: column; gap: 6px;
+    flex-shrink: 0; padding: 7px 9px 6px;
+    display: flex; flex-direction: column; gap: 5px;
     border-bottom: 1px solid var(--border-soft);
-    background: rgba(11, 11, 15, 0.65);
   }
   .search-box {
-    height: 32px; padding: 0 9px; border-radius: 9px;
-    background: var(--card); border: 1px solid var(--border);
-    display: flex; align-items: center; gap: 7px;
-    transition: border-color 0.14s, box-shadow 0.14s;
+    height: 30px; padding: 0 8px; border-radius: 8px;
+    background: var(--surface); border: 1px solid var(--border);
+    display: flex; align-items: center; gap: 6px;
+    transition: border-color 0.12s, box-shadow 0.12s;
   }
   .search-box:focus-within {
     border-color: var(--orange-border);
-    box-shadow: 0 0 0 2px rgba(255, 107, 34, 0.12);
+    box-shadow: 0 0 0 2px rgba(255, 107, 34, 0.11);
   }
-  .search-ico { color: var(--muted); flex-shrink: 0; }
+  .search-ico { color: var(--dim); flex-shrink: 0; }
   .search-box input {
     flex: 1; min-width: 0; background: transparent; border: none; outline: none;
-    color: var(--text); font-size: 12px; font-weight: 500;
+    color: var(--text); font-size: 11.8px; font-weight: 500;
   }
   .search-box input::placeholder { color: var(--dim); }
   .search-clear {
-    width: 18px; height: 18px; border-radius: 5px; border: none;
+    width: 17px; height: 17px; border-radius: 4px; border: none;
     background: rgba(255, 255, 255, 0.06); color: var(--muted);
     display: none; place-items: center; cursor: pointer; flex-shrink: 0;
   }
   .search-clear.show { display: grid; }
   .search-clear:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
   .search-count {
-    font-family: var(--font-mono); font-size: 9.5px; font-weight: 600; color: var(--dim);
-    font-variant-numeric: tabular-nums; flex-shrink: 0;
+    font-family: var(--font-mono); font-size: 9.2px; font-weight: 600; color: var(--dim);
   }
 
   .filter-strip {
     display: flex; align-items: center; gap: 3px;
-    overflow-x: auto; scrollbar-width: none; padding-bottom: 1px;
+    overflow-x: auto; scrollbar-width: none;
   }
   .filter-strip::-webkit-scrollbar { display: none; }
   .f-pill {
-    height: 21px; padding: 0 7px; border-radius: 99px;
-    border: 1px solid var(--border-soft); background: var(--card);
-    color: var(--muted); font-size: 9.8px; font-weight: 700;
+    height: 20px; padding: 0 7px; border-radius: 6px;
+    border: 1px solid transparent; background: transparent;
+    color: var(--muted); font-size: 10px; font-weight: 600;
     cursor: pointer; white-space: nowrap; flex-shrink: 0;
-    transition: all 0.12s;
+    transition: all 0.11s;
   }
-  .f-pill:hover { color: var(--text); border-color: rgba(255, 255, 255, 0.16); background: var(--card-2); }
+  .f-pill:hover { color: var(--text); background: rgba(255, 255, 255, 0.05); }
   .f-pill.active {
     background: var(--orange-soft); border-color: var(--orange-border); color: #ffb98a;
-    box-shadow: 0 2px 8px rgba(255, 107, 34, 0.16);
   }
 
-  /* ── Cards List ── */
+  /* ── High-Density Fluent Cards ── */
   .list-wrap {
     flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden;
-    padding: 7px 9px 8px;
-    display: flex; flex-direction: column; gap: 5.5px;
+    padding: 6px 8px;
+    display: flex; flex-direction: column; gap: 4.5px;
   }
   .list-wrap::-webkit-scrollbar { width: 4px; }
-  .list-wrap::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.13); border-radius: 99px; }
+  .list-wrap::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 99px; }
 
   .clip-card {
     background: var(--card);
     border: 1px solid var(--border-soft);
-    border-radius: 11px;
-    padding: 7.5px 9px;
-    display: flex; flex-direction: column; gap: 5px;
+    border-radius: 9px;
+    padding: 7px 9px;
+    display: flex; flex-direction: column; gap: 4px;
     cursor: pointer;
-    transition: border-color 0.12s, background 0.12s, box-shadow 0.12s;
+    transition: border-color 0.1s, background 0.1s;
     position: relative;
   }
   .clip-card:hover {
-    background: #14141a;
-    border-color: rgba(255, 255, 255, 0.14);
+    background: var(--card-hover);
+    border-color: rgba(255, 255, 255, 0.13);
   }
   .clip-card.active {
-    background:
-      linear-gradient(180deg, rgba(255, 107, 34, 0.12), rgba(255, 107, 34, 0.04)),
-      var(--card-2);
+    background: linear-gradient(180deg, rgba(255, 107, 34, 0.10), rgba(255, 107, 34, 0.03)), var(--card-hover);
     border-color: var(--orange-border);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.36), inset 2.5px 0 0 var(--orange);
+    box-shadow: inset 2.5px 0 0 var(--orange);
   }
 
   .c-top {
     display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    min-height: 18px;
   }
-  .c-top-left {
-    display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1;
-  }
-  .c-top-right {
-    display: flex; align-items: center; gap: 5px; flex-shrink: 0;
-  }
+  .c-top-left { display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1; }
+  .c-top-right { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
 
   .c-slot {
-    min-width: 17px; height: 17px; padding: 0 4px; border-radius: 5px;
-    border: 1px solid var(--border); background: #0c0c10;
-    color: var(--muted); font-family: var(--font-mono); font-size: 9.5px; font-weight: 700;
+    min-width: 15px; height: 15px; padding: 0 3px; border-radius: 4px;
+    border: 1px solid var(--border); background: #0e0e12;
+    color: var(--dim); font-family: var(--font-mono); font-size: 8.8px; font-weight: 700;
     display: inline-grid; place-items: center; flex-shrink: 0;
   }
   .clip-card.active .c-slot {
@@ -264,55 +198,96 @@
   }
 
   .type-pill {
-    font-family: var(--font-mono); font-size: 8.6px; font-weight: 700;
-    letter-spacing: 0.05em; text-transform: uppercase;
-    padding: 1.5px 5.5px; border-radius: 5px;
-    border: 1px solid var(--border); background: var(--card-2); color: var(--text-2);
+    font-family: var(--font-mono); font-size: 8.4px; font-weight: 700;
+    letter-spacing: 0.04em; text-transform: uppercase;
+    padding: 1px 5px; border-radius: 4px;
+    border: 1px solid var(--border); background: rgba(255, 255, 255, 0.04); color: var(--text-2);
     flex-shrink: 0;
   }
-  .type-pill.k-url, .type-pill.k-links { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.35); background: rgba(56, 189, 248, 0.11); }
-  .type-pill.k-code { color: #c4b5fd; border-color: rgba(167, 139, 250, 0.35); background: rgba(167, 139, 250, 0.11); }
-  .type-pill.k-json { color: #fcd34d; border-color: rgba(245, 158, 11, 0.36); background: rgba(245, 158, 11, 0.11); }
-  .type-pill.k-color { color: #f9a8d4; border-color: rgba(244, 114, 182, 0.35); background: rgba(244, 114, 182, 0.11); }
-  .type-pill.k-image { color: #86efac; border-color: rgba(34, 197, 94, 0.35); background: rgba(34, 197, 94, 0.11); }
+  .type-pill.k-url { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.34); background: rgba(56, 189, 248, 0.10); }
+  .type-pill.k-code { color: #c4b5fd; border-color: rgba(167, 139, 250, 0.34); background: rgba(167, 139, 250, 0.10); }
+  .type-pill.k-json { color: #fcd34d; border-color: rgba(245, 158, 11, 0.34); background: rgba(245, 158, 11, 0.10); }
+  .type-pill.k-color { color: #f9a8d4; border-color: rgba(244, 114, 182, 0.34); background: rgba(244, 114, 182, 0.10); }
+  .type-pill.k-image { color: #86efac; border-color: rgba(34, 197, 94, 0.34); background: rgba(34, 197, 94, 0.10); }
   .type-pill.k-files { color: #ffba8c; border-color: rgba(255, 107, 34, 0.38); background: rgba(255, 107, 34, 0.12); }
-  .type-pill.k-snippet { color: #6ee7b7; border-color: rgba(16, 185, 129, 0.40); background: rgba(16, 185, 129, 0.12); }
+  .type-pill.k-pdf { color: #fca5a5; border-color: rgba(240, 74, 74, 0.40); background: rgba(240, 74, 74, 0.12); }
+  .type-pill.k-snippet { color: #6ee7b7; border-color: rgba(16, 185, 129, 0.38); background: rgba(16, 185, 129, 0.12); }
 
-  .pin-mark {
-    color: var(--orange-hi); display: inline-flex; align-items: center; flex-shrink: 0;
-  }
-
-  .app-chip {
-    font-size: 9.5px; font-weight: 600; color: var(--muted);
-    background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-soft);
-    padding: 1px 5.5px; border-radius: 5px;
-    max-width: 96px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  .c-src {
+    font-size: 9.5px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .c-time {
-    font-family: var(--font-mono); font-size: 9.5px; color: var(--dim); white-space: nowrap;
+    font-family: var(--font-mono); font-size: 9px; color: var(--dim); white-space: nowrap; margin-right: 2px;
   }
 
-  /* Card Content Area */
-  .c-body {
-    display: flex; align-items: flex-start; gap: 8px; min-width: 0;
+  /* Windows 11-style subtle inline card controls (Pin + More + Delete) */
+  .card-mini-btn {
+    width: 20px; height: 20px; border-radius: 5px; border: 1px solid transparent;
+    background: transparent; color: var(--dim); display: grid; place-items: center;
+    cursor: pointer; transition: all 0.1s;
+    opacity: 0.42;
   }
+  .clip-card:hover .card-mini-btn,
+  .clip-card.active .card-mini-btn,
+  .card-mini-btn.pinned,
+  .card-mini-btn.menu-open { opacity: 1; }
+  .card-mini-btn:hover { background: rgba(255, 255, 255, 0.08); border-color: var(--border); color: #fff; }
+  .card-mini-btn.pinned { color: var(--orange-hi); }
+  .card-mini-btn.menu-open { background: var(--orange-soft); border-color: var(--orange-border); color: #ffb98a; }
+
+  /* Card Bodies */
+  .c-body { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .c-preview {
     flex: 1; min-width: 0;
-    font-size: 11.6px; line-height: 1.42; color: var(--text);
+    font-size: 11.5px; line-height: 1.38; color: var(--text);
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
     overflow: hidden; word-break: break-word;
     unicode-bidi: plaintext;
   }
   .c-preview.mono {
-    font-family: var(--font-mono); font-size: 10.6px; color: var(--text-2);
-    background: rgba(0, 0, 0, 0.28); border: 1px solid var(--border-soft);
-    border-radius: 7px; padding: 4.5px 7px;
+    font-family: var(--font-mono); font-size: 10.2px; color: var(--text-2);
+    background: rgba(0, 0, 0, 0.25); border: 1px solid var(--border-soft);
+    border-radius: 6px; padding: 4px 6px;
   }
 
-  /* Color Swatch */
+  /* Rich File / PDF / Image / Link Visual Thumbnails */
+  .thumb-box {
+    width: 44px; height: 44px; border-radius: 7px; overflow: hidden; flex-shrink: 0;
+    border: 1px solid var(--border); background: #0e0e13;
+    display: grid; place-items: center;
+  }
+  .thumb-box.wide { width: 64px; height: 42px; }
+  .thumb-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb-box.contain img { object-fit: contain; padding: 2px; background: #121218; }
+  .thumb-fallback {
+    width: 100%; height: 100%; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 1px;
+    color: var(--muted); font-family: var(--font-mono); font-size: 8.5px; font-weight: 700;
+    background: linear-gradient(155deg, #17171f 0%, #0e0e13 100%);
+  }
+  .thumb-fallback.is-pdf { color: #fca5a5; background: linear-gradient(155deg, rgba(240, 74, 74, 0.16), #121218); }
+
+  .rich-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .rich-title {
+    font-size: 11.6px; font-weight: 700; color: #fff;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    unicode-bidi: plaintext;
+  }
+  .rich-sub {
+    font-size: 10.2px; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    unicode-bidi: plaintext;
+  }
+  .rich-excerpt {
+    font-family: var(--font-mono); font-size: 9.6px; color: var(--text-2);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    opacity: 0.85;
+  }
+
+  /* Swatch */
   .swatch-wrap {
     width: 28px; height: 28px; border-radius: 7px; flex-shrink: 0;
-    border: 1px solid rgba(255, 255, 255, 0.20);
+    border: 1px solid rgba(255, 255, 255, 0.22);
     background-image:
       linear-gradient(45deg, #25252d 25%, transparent 25%),
       linear-gradient(-45deg, #25252d 25%, transparent 25%),
@@ -323,261 +298,148 @@
     overflow: hidden; position: relative;
   }
   .swatch-fill { position: absolute; inset: 0; }
-  .color-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
-  .color-hex {
-    font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; color: #fff;
-    font-variant-numeric: tabular-nums;
-  }
 
-  /* Image Thumbnail */
-  .img-row { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
-  .img-thumb-box {
-    width: 68px; height: 46px; border-radius: 7px; overflow: hidden; flex-shrink: 0;
-    border: 1px solid var(--border);
-    background-color: #0d0d12;
-    background-image:
-      linear-gradient(45deg, #16161e 25%, transparent 25%),
-      linear-gradient(-45deg, #16161e 25%, transparent 25%),
-      linear-gradient(45deg, transparent 75%, #16161e 75%),
-      linear-gradient(-45deg, transparent 75%, #16161e 75%);
-    background-size: 10px 10px;
-    display: grid; place-items: center;
-  }
-  .img-thumb-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .img-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-  .img-dims {
-    font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; color: #fff;
-    font-variant-numeric: tabular-nums;
-  }
-  .img-sub { font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
-
-  /* URL & Files chips */
-  .smart-row {
-    display: flex; align-items: center; gap: 5px; flex-wrap: wrap; min-width: 0;
-  }
-  .domain-chip {
-    display: inline-flex; align-items: center; gap: 4px;
-    padding: 1.5px 6px; border-radius: 5px;
-    background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.30);
-    color: #bae6fd; font-family: var(--font-mono); font-size: 9.5px; font-weight: 600;
-    max-width: 185px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .file-badge {
-    display: inline-flex; align-items: center; gap: 4px;
-    padding: 1.5px 6px; border-radius: 5px;
-    background: var(--orange-soft); border: 1px solid rgba(255, 107, 34, 0.32);
-    color: #ffc59e; font-family: var(--font-mono); font-size: 9.5px; font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* Quick Card Action Bar */
-  .c-actions {
-    display: flex; align-items: center; justify-content: space-between; gap: 5px;
-    padding-top: 3px; border-top: 1px solid rgba(255, 255, 255, 0.045);
-  }
-  .c-meta {
-    font-family: var(--font-mono); font-size: 9.2px; color: var(--dim);
-    white-space: nowrap;
-  }
-  .c-btns {
-    display: flex; align-items: center; gap: 3px; flex-wrap: wrap; justify-content: flex-end;
-  }
-  .act-btn {
-    height: 20px; padding: 0 6px; border-radius: 5.5px;
-    border: 1px solid var(--border); background: var(--card-2);
-    color: var(--text-2); font-size: 9.4px; font-weight: 700;
-    display: inline-flex; align-items: center; gap: 3.5px;
-    cursor: pointer; transition: all 0.11s; white-space: nowrap;
-  }
-  .act-btn:hover { background: #23232e; border-color: rgba(255, 255, 255, 0.22); color: #fff; }
-  .act-btn.accent {
-    background: var(--orange-soft); border-color: var(--orange-border); color: #ffc299;
-  }
-  .act-btn.accent:hover { background: rgba(255, 107, 34, 0.26); color: #fff; }
-  .act-btn.pin-on {
-    background: var(--orange-soft); border-color: var(--orange-border); color: var(--orange-hi);
-  }
-  .act-btn.danger:hover {
-    background: var(--danger-soft); border-color: var(--danger-border); color: #fecaca;
-  }
-  .act-btn.done {
-    background: var(--emerald-soft); border-color: var(--emerald-border); color: #86efac;
-  }
-
-  /* Expandable inline Transform strip inside card */
-  .tx-drawer {
+  /* Expandable '...' Action Bar (only open when user clicks ...) */
+  .more-drawer {
     display: none; flex-wrap: wrap; gap: 4px;
-    padding: 5px 6px; border-radius: 7px;
-    background: #0c0c10; border: 1px solid var(--border);
-  }
-  .tx-drawer.open { display: flex; }
-  .tx-btn {
-    height: 19px; padding: 0 6.5px; border-radius: 5px;
-    border: 1px solid var(--border); background: var(--card-2);
-    color: var(--text-2); font-family: var(--font-mono); font-size: 9px; font-weight: 600;
-    cursor: pointer; transition: all 0.11s;
-  }
-  .tx-btn:hover {
-    border-color: var(--orange-border); background: var(--orange-soft); color: #fff;
-  }
-
-  /* Empty state */
-  .empty-state {
-    margin: auto; padding: 28px 20px; text-align: center;
-    display: flex; flex-direction: column; align-items: center; gap: 10px;
-  }
-  .empty-orb {
-    width: 56px; height: 56px; border-radius: 16px;
-    background: #0c0c10; border: 1px solid rgba(255, 107, 34, 0.26);
-    box-shadow: 0 0 22px rgba(255, 107, 34, 0.16);
-    display: grid; place-items: center; overflow: hidden;
-  }
-  .empty-orb img { width: 48px; height: 48px; object-fit: contain; mix-blend-mode: lighten; opacity: 0.9; }
-  .empty-title { font-size: 13px; font-weight: 700; color: #fff; }
-  .empty-sub { font-size: 11px; color: var(--muted); line-height: 1.45; max-width: 280px; }
-
-  /* ── Footer ── */
-  .foot {
-    flex-shrink: 0; margin-top: auto;
+    padding-top: 5px; margin-top: 2px;
     border-top: 1px solid var(--border-soft);
-    background: rgba(12, 12, 16, 0.88);
-    padding: 6.5px 10px;
-    display: flex; flex-direction: column; gap: 5px;
   }
-  .foot-actions {
-    display: flex; align-items: center; gap: 6px;
+  .more-drawer.open { display: flex; }
+  .act-chip {
+    height: 20px; padding: 0 6.5px; border-radius: 5px;
+    border: 1px solid var(--border); background: rgba(255, 255, 255, 0.04);
+    color: var(--text-2); font-size: 9.5px; font-weight: 600;
+    cursor: pointer; transition: all 0.1s; display: inline-flex; align-items: center; gap: 3px;
   }
-  .f-cta {
-    height: 27px; padding: 0 10px; border-radius: 8px;
-    border: 1px solid rgba(255, 160, 96, 0.42);
-    background: linear-gradient(180deg, #ff8538 0%, #ed5411 100%);
-    color: #fff; font-size: 10.6px; font-weight: 800;
-    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
-    box-shadow: 0 4px 14px rgba(255, 107, 34, 0.26);
-    white-space: nowrap; flex: 1; justify-content: center;
-    transition: filter 0.12s, transform 0.1s;
-  }
-  .f-cta:hover { filter: brightness(1.07); }
-  .f-cta:active { transform: scale(0.98); }
-  .f-btn {
-    height: 27px; padding: 0 11px; border-radius: 8px;
-    border: 1px solid var(--border); background: var(--card-2);
-    color: var(--text-2); font-size: 10.6px; font-weight: 700;
-    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-    white-space: nowrap; transition: all 0.12s;
-  }
-  .f-btn.grow { flex: 1; }
-  .f-btn:hover { background: #23232d; color: #fff; border-color: rgba(255, 255, 255, 0.16); }
-  .f-btn.studio { border-color: rgba(255, 107, 34, 0.34); color: #ffcca6; background: rgba(255, 107, 34, 0.09); }
-  .f-btn.studio:hover { background: rgba(255, 107, 34, 0.18); color: #fff; }
+  .act-chip:hover { background: rgba(255, 255, 255, 0.10); color: #fff; border-color: rgba(255, 255, 255, 0.20); }
+  .act-chip.accent { background: var(--orange-soft); border-color: var(--orange-border); color: #ffb98a; }
+  .act-chip.danger:hover { background: rgba(240, 74, 74, 0.20); border-color: rgba(240, 74, 74, 0.45); color: #fecaca; }
+  .act-chip.done { background: rgba(34, 197, 94, 0.20); border-color: rgba(34, 197, 94, 0.5); color: #bbf7d0; }
 
-  .foot-hints {
-    display: flex; align-items: center; justify-content: space-between; gap: 6px;
-    font-size: 9.4px; color: var(--dim);
+  /* ── Empty State (Clean SVG, Zero Mascot) ── */
+  .empty-state {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+    padding: 26px 18px; gap: 8px;
   }
-  .hint-group { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
-  .hint-item { display: inline-flex; align-items: center; gap: 3px; }
+  .empty-ico {
+    width: 38px; height: 38px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--muted); display: grid; place-items: center;
+  }
+  .empty-title { font-size: 12.5px; font-weight: 700; color: #fff; }
+  .empty-sub { font-size: 10.6px; color: var(--muted); line-height: 1.4; max-width: 245px; }
+
+  /* ── Slim Footer ── */
+  .foot {
+    flex-shrink: 0; height: 32px; padding: 0 9px;
+    border-top: 1px solid var(--border-soft);
+    background: rgba(14, 14, 19, 0.90);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .foot-hint {
+    font-size: 9.4px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
   .kbd {
-    font-family: var(--font-mono); font-size: 8.8px; font-weight: 600;
-    color: var(--muted); background: var(--card-2); border: 1px solid var(--border);
-    padding: 1px 4.5px; border-radius: 4px;
+    font-family: var(--font-mono); font-size: 8.6px; font-weight: 700;
+    padding: 1px 4px; border-radius: 4px;
+    border: 1px solid var(--border); background: rgba(255, 255, 255, 0.04); color: var(--text-2);
+  }
+  .foot-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .f-btn {
+    height: 22px; padding: 0 8px; border-radius: 6px;
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--text-2); font-size: 10px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+    transition: all 0.11s;
+  }
+  .f-btn:hover { background: var(--card-hover); color: #fff; border-color: rgba(255, 255, 255, 0.2); }
+  .f-btn.primary {
+    border-color: rgba(255, 160, 96, 0.42);
+    background: linear-gradient(180deg, #ff8538 0%, #ed5411 100%);
+    color: #fff;
   }
   .hidden { display: none !important; }
 </style>
 </head>
 <body>
-<div class="shell" id="shell">
-  <!-- Compact Header -->
+<div class="shell">
   <header class="head">
     <div class="brand">
-      <img class="brand-logo" src="/assets/logo.png" alt="rusty clips" onerror="this.style.display='none'" />
-      <span class="brand-name">rusty clips</span>
-      <div class="rusty-badge-wrap live" id="statusWrap" title="Vault listener status">
-        <div class="mini-mascot"><img src="/assets/mascot.png" alt="Rusty" /></div>
-        <span class="status-dot"></span>
-        <span class="status-txt" id="statusTxt">LIVE</span>
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
       </div>
+      <span class="brand-name">Clipboard</span>
+      <span class="state-dot-pill" id="statusWrap"><span class="state-dot"></span><span id="statusTxt">LIVE</span></span>
     </div>
+
     <div class="head-btns">
-      <button class="icon-btn" id="btnPause" type="button" title="Pause / Resume clipboard monitoring" onclick="togglePause()">
-        <svg id="icoPause" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
-        <svg id="icoPlay" class="hidden" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+      <button class="icon-btn" id="btnPause" type="button" title="Pause / Resume monitoring" onclick="togglePause()">
+        <svg id="icoPause" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+        <svg id="icoPlay" class="hidden" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
       </button>
-      <button class="icon-btn" id="btnQueue" type="button" title="Toggle Paste Queue Mode (Ctrl+Shift+Q)" onclick="toggleQueueMode()">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>
+      <button class="icon-btn" id="btnQueue" type="button" title="Toggle Paste Queue (Ctrl+Shift+Q)" onclick="toggleQueueMode()">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1.2" fill="currentColor"/><circle cx="3.5" cy="12" r="1.2" fill="currentColor"/><circle cx="3.5" cy="18" r="1.2" fill="currentColor"/></svg>
       </button>
-      <button class="icon-btn" type="button" title="Open Rusty Clips Studio" onclick="openStudio()">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14L21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+      <button class="icon-btn" type="button" title="Open Studio" onclick="openStudio()">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
       </button>
-      <button class="icon-btn close" type="button" title="Close Quick Picker (Esc)" onclick="hidePopup()">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      <button class="icon-btn close" type="button" title="Close (Esc)" onclick="hidePopup()">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>
   </header>
 
-  <!-- Search + Filter Pills -->
   <section class="controls">
     <div class="search-box">
-      <svg class="search-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-      <input type="text" id="searchInput" dir="auto" autocomplete="off" spellcheck="false" placeholder="Search encrypted clips or snippets..." oninput="onSearchInput()" />
-      <button class="search-clear" id="btnClearSearch" type="button" title="Clear search" onclick="clearSearch()">
-        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      <svg class="search-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="searchInput" type="text" dir="auto" placeholder="Search clips, links, files, PDFs..." autocomplete="off" spellcheck="false" oninput="onSearchInput()" />
+      <button class="search-clear" id="btnClearSearch" type="button" title="Clear" onclick="clearSearch()">
+        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
-      <span class="search-count" id="countBadge">0</span>
+      <span class="search-count num" id="countBadge">0</span>
     </div>
 
-    <div class="filter-strip" id="filterStrip" role="tablist" aria-label="Clipboard filters">
+    <div class="filter-strip" id="filterStrip">
       <button class="f-pill active" data-filter="all" type="button" onclick="setFilter('all')">All</button>
       <button class="f-pill" data-filter="pinned" type="button" onclick="setFilter('pinned')">Pinned</button>
       <button class="f-pill" data-filter="text" type="button" onclick="setFilter('text')">Text</button>
       <button class="f-pill" data-filter="images" type="button" onclick="setFilter('images')">Images</button>
-      <button class="f-pill" data-filter="code" type="button" onclick="setFilter('code')">Code</button>
       <button class="f-pill" data-filter="links" type="button" onclick="setFilter('links')">Links</button>
       <button class="f-pill" data-filter="files" type="button" onclick="setFilter('files')">Files</button>
+      <button class="f-pill" data-filter="code" type="button" onclick="setFilter('code')">Code</button>
       <button class="f-pill" data-filter="snippets" type="button" onclick="setFilter('snippets')">Snippets</button>
     </div>
   </section>
 
-  <!-- Scrollable Smart Cards -->
   <main class="list-wrap" id="listWrap"></main>
 
-  <!-- Footer -->
   <footer class="foot">
-    <div class="foot-actions">
-      <button class="f-cta hidden" id="btnPasteNext" type="button" onclick="pasteNextQueue()">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-        <span id="pasteNextLbl">Paste Next (0)</span>
-      </button>
-      <button class="f-btn studio grow" type="button" onclick="openStudio()">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-        <span>Open Studio</span>
-      </button>
+    <div class="foot-hint" id="footHint">
+      <span class="kbd">↵</span> Paste · <span class="kbd">⇧↵</span> Plain · <span class="kbd">⌃1-9</span>
     </div>
-    <div class="foot-hints">
-      <div class="hint-group">
-        <span class="hint-item"><span class="kbd">↵</span> Paste</span>
-        <span class="hint-item"><span class="kbd">⇧↵</span> Plain</span>
-        <span class="hint-item"><span class="kbd">⌃1-9</span> Slot</span>
-        <span class="hint-item"><span class="kbd">⌥P</span> Pin</span>
-      </div>
-      <span class="hint-item"><span class="kbd">Esc</span> Hide</span>
+    <div class="foot-actions">
+      <button class="f-btn primary hidden" id="btnPasteNext" type="button" onclick="pasteNextQueue()">
+        <span id="pasteNextLbl">Paste Next</span>
+      </button>
+      <button class="f-btn" type="button" onclick="openStudio()">Studio</button>
     </div>
   </footer>
 </div>
 
 <script>
-let appState = {};
 let curFilter = 'all';
 let curItems = [];
 let activeIdx = 0;
-let openTxId = null;
-let lastLatestSeq = null;
+let moreOpenId = null;
+let appState = null;
 let lastOpenSeq = null;
+let lastLatestSeq = null;
 let searchDebounce = null;
-let loading = false;
 
-const searchInput = document.getElementById('searchInput');
 const listWrap = document.getElementById('listWrap');
+const searchInput = document.getElementById('searchInput');
 
 async function api(path, method = 'GET', body = null) {
   const opts = { method, headers: {} };
@@ -587,54 +449,30 @@ async function api(path, method = 'GET', body = null) {
   }
   const r = await fetch(path, opts);
   const txt = await r.text();
-  let data = {};
-  if (txt) {
-    try { data = JSON.parse(txt); } catch (e) { data = { raw: txt }; }
-  }
-  if (!r.ok) {
-    throw new Error((data && data.error) || `HTTP ${r.status}`);
-  }
-  return data;
+  try { return JSON.parse(txt); } catch (e) { return {}; }
 }
 
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
-  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-}[c]));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-function parseTs(ts) {
-  if (ts == null || ts === '') return null;
-  if (typeof ts === 'number') return ts < 1e12 ? ts * 1000 : ts;
-  const s = String(ts).trim();
-  if (/^\d+$/.test(s)) {
-    const n = Number(s);
-    return n < 1e12 ? n * 1000 : n;
-  }
-  let iso = s;
-  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/.test(iso)) {
-    iso = iso.replace(' ', 'T') + 'Z';
-  }
-  const ms = Date.parse(iso);
-  return isFinite(ms) ? ms : null;
-}
-
-function fmtRelTime(ts) {
-  const ms = parseTs(ts);
-  if (!ms) return '';
-  const diff = Math.max(0, Math.floor((Date.now() - ms) / 1000));
-  if (diff < 10) return 'now';
-  if (diff < 60) return diff + 's';
-  if (diff < 3600) return Math.floor(diff / 60) + 'm';
-  if (diff < 86400) return Math.floor(diff / 3600) + 'h';
-  if (diff < 604800) return Math.floor(diff / 86400) + 'd';
-  const d = new Date(ms);
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+function fmtRelTime(iso) {
+  if (!iso) return '';
+  const ts = Date.parse(iso);
+  if (!isFinite(ts)) return '';
+  const sec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (sec < 10) return 'now';
+  if (sec < 60) return `${sec}s`;
+  const min = Math.floor(sec / 60);
+  if (min < 60) return `${min}m`;
+  const hr = Math.floor(min / 60);
+  if (hr < 24) return `${hr}h`;
+  return `${Math.floor(hr / 24)}d`;
 }
 
 function fmtBytes(n) {
   const b = Number(n || 0);
-  if (b < 1024) return b + ' B';
-  if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
-  return (b / 1048576).toFixed(1) + ' MB';
+  if (b < 1024) return `${b} B`;
+  if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+  return `${(b / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 function shortApp(name) {
@@ -642,10 +480,13 @@ function shortApp(name) {
   return String(name).replace(/\.exe$/i, '');
 }
 
-function focusSearch(selectAll = true) {
+function focusSearch(selectText = false) {
   const run = () => {
-    searchInput.focus();
-    if (selectAll && searchInput.value) searchInput.select();
+    try {
+      window.focus();
+      searchInput.focus({ preventScroll: true });
+      if (selectText && searchInput.value.length > 0) searchInput.select();
+    } catch (e) {}
   };
   run();
   requestAnimationFrame(run);
@@ -654,7 +495,7 @@ function focusSearch(selectAll = true) {
 
 window.onPickerOpened = function () {
   activeIdx = 0;
-  openTxId = null;
+  moreOpenId = null;
   focusSearch(true);
   listWrap.scrollTop = 0;
   refreshAll(true);
@@ -676,24 +517,15 @@ function updateHeaderUi(s) {
 
   const wrap = document.getElementById('statusWrap');
   const txt = document.getElementById('statusTxt');
-  wrap.className = 'rusty-badge-wrap ' + (paused ? 'paused' : (qMode || qLen > 0) ? 'queue' : 'live');
-  if (paused) {
-    txt.textContent = 'PAUSED';
-  } else if (qMode || qLen > 0) {
-    txt.textContent = `QUEUE ${qLen}`;
-  } else {
-    txt.textContent = 'LIVE';
-  }
+  wrap.className = 'state-dot-pill ' + (paused ? 'paused' : (qMode || qLen > 0) ? 'queue' : '');
+  txt.textContent = paused ? 'PAUSED' : (qMode || qLen > 0) ? `Q:${qLen}` : 'LIVE';
 
   const btnPause = document.getElementById('btnPause');
   btnPause.classList.toggle('active-warn', paused);
-  btnPause.title = paused ? 'Resume clipboard monitoring' : 'Pause clipboard monitoring';
   document.getElementById('icoPause').classList.toggle('hidden', paused);
   document.getElementById('icoPlay').classList.toggle('hidden', !paused);
 
-  const btnQueue = document.getElementById('btnQueue');
-  btnQueue.classList.toggle('active-orange', qMode);
-  btnQueue.title = qMode ? 'Queue Mode ON (click to turn off)' : 'Enable Paste Queue Mode';
+  document.getElementById('btnQueue').classList.toggle('active-orange', qMode);
 
   const btnNext = document.getElementById('btnPasteNext');
   btnNext.classList.toggle('hidden', qLen <= 0);
@@ -712,7 +544,7 @@ async function refreshStateOnly() {
 
   if (openSeqChanged) {
     activeIdx = 0;
-    openTxId = null;
+    moreOpenId = null;
     await fetchList();
     listWrap.scrollTop = 0;
     return true;
@@ -737,12 +569,15 @@ async function refreshAll(forceList = false) {
 function getKindMeta(item) {
   const k = String(item.kind || 'text').toLowerCase();
   if (k === 'image' || item.has_image) return { label: 'IMG', cls: 'k-image', kind: 'image' };
-  if (k === 'files' || k === 'file' || Number(item.file_count || 0) > 0) return { label: 'FILES', cls: 'k-files', kind: 'files' };
+  if (k === 'files' || Number(item.file_count || 0) > 0) {
+    const ext = (item.file_ext || '').toUpperCase();
+    if (ext === 'PDF') return { label: 'PDF', cls: 'k-pdf', kind: 'files' };
+    return { label: ext || 'FILE', cls: 'k-files', kind: 'files' };
+  }
   if (k === 'color' || item.color_hex) return { label: 'COLOR', cls: 'k-color', kind: 'color' };
   if (k === 'json') return { label: 'JSON', cls: 'k-json', kind: 'json' };
-  if (k === 'url' || k === 'link' || k === 'links' || item.domain) return { label: 'URL', cls: 'k-url', kind: 'url' };
+  if (k === 'url' || item.domain) return { label: 'URL', cls: 'k-url', kind: 'url' };
   if (k === 'code') return { label: 'CODE', cls: 'k-code', kind: 'code' };
-  if (k === 'html' || item.has_html) return { label: 'HTML', cls: 'k-code', kind: 'text' };
   return { label: k.toUpperCase(), cls: '', kind: k };
 }
 
@@ -752,7 +587,6 @@ function isTextTransformable(item) {
 }
 
 async function fetchList() {
-  loading = true;
   const q = searchInput.value.trim();
   document.getElementById('btnClearSearch').classList.toggle('show', q.length > 0);
   try {
@@ -761,12 +595,7 @@ async function fetchList() {
       curItems = (r.snippets || []).map(sn => ({ ...sn, _isSnippet: true }));
       document.getElementById('countBadge').textContent = String(curItems.length);
     } else {
-      const params = new URLSearchParams({
-        q,
-        filter: curFilter,
-        limit: '120',
-        offset: '0'
-      });
+      const params = new URLSearchParams({ q, filter: curFilter, limit: '100', offset: '0' });
       const r = await api('/api/clips?' + params.toString());
       curItems = r.items || [];
       document.getElementById('countBadge').textContent = String(r.total ?? curItems.length);
@@ -774,48 +603,26 @@ async function fetchList() {
     if (activeIdx >= curItems.length) activeIdx = Math.max(0, curItems.length - 1);
     renderList();
   } catch (e) {
-    renderErrorState(e.message);
-  } finally {
-    loading = false;
+    listWrap.innerHTML = `<div class="empty-state"><div class="empty-title">Vault offline</div><div class="empty-sub">${esc(e.message)}</div></div>`;
   }
-}
-
-function renderErrorState(msg) {
-  listWrap.innerHTML = `
-    <div class="empty-state">
-      <div class="empty-orb"><img src="/assets/mascot.png" alt="Rusty" /></div>
-      <div class="empty-title">Vault unavailable</div>
-      <div class="empty-sub" dir="auto">${esc(msg || 'Could not reach local Rusty Clips service.')}</div>
-    </div>`;
 }
 
 function renderEmptyState() {
   const q = searchInput.value.trim();
-  if (curFilter === 'snippets') {
-    listWrap.innerHTML = `
-      <div class="empty-state">
-        <div class="empty-orb"><img src="/assets/mascot.png" alt="Rusty" /></div>
-        <div class="empty-title">${q ? 'No matching snippets' : 'No saved snippets yet'}</div>
-        <div class="empty-sub">${q ? 'Try a different search keyword or clear your query.' : 'Create reusable text & macro templates inside Rusty Clips Studio.'}</div>
-        <button class="f-btn studio" type="button" onclick="${q ? 'clearSearch()' : 'openStudio()'}">${q ? 'Clear search' : 'Open Snippets in Studio'}</button>
-      </div>`;
-    return;
-  }
   const filtered = q.length > 0 || curFilter !== 'all';
   listWrap.innerHTML = `
     <div class="empty-state">
-      <div class="empty-orb"><img src="/assets/mascot.png" alt="Rusty" /></div>
-      <div class="empty-title">${filtered ? 'No matching clips' : 'Clipboard vault is empty'}</div>
-      <div class="empty-sub">${filtered ? 'Try another filter pill or clear your search query.' : 'Copy text, images, links, colors, or files — Rusty encrypts everything locally with AES-256-GCM.'}</div>
+      <div class="empty-ico">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+      </div>
+      <div class="empty-title">${curFilter === 'snippets' ? (q ? 'No matching snippets' : 'No saved snippets') : (filtered ? 'No matching clips' : 'Your clipboard is empty')}</div>
+      <div class="empty-sub">${curFilter === 'snippets' ? 'Create reusable macro templates in Studio.' : (filtered ? 'Try another filter or clear search.' : 'Copy text, images, links, files, or PDFs to capture encrypted history.')}</div>
       ${filtered ? `<button class="f-btn" type="button" onclick="resetFilters()">Reset filter</button>` : ''}
     </div>`;
 }
 
 function renderList() {
-  if (!curItems.length) {
-    renderEmptyState();
-    return;
-  }
+  if (!curItems.length) { renderEmptyState(); return; }
   listWrap.innerHTML = curItems.map((item, idx) =>
     item._isSnippet ? renderSnippetCard(item, idx) : renderClipCard(item, idx)
   ).join('');
@@ -825,32 +632,19 @@ function renderList() {
 function renderSnippetCard(sn, idx) {
   const active = idx === activeIdx;
   const slotHtml = idx < 9 ? `<span class="c-slot">${idx + 1}</span>` : '';
-  const catHtml = sn.category ? `<span class="app-chip" dir="auto">${esc(sn.category)}</span>` : '';
-  const kbdHtml = sn.shortcut ? `<span class="kbd">${esc(sn.shortcut)}</span>` : '';
-  const uses = Number(sn.use_count || 0);
   return `
     <article class="clip-card ${active ? 'active' : ''}" data-idx="${idx}" onclick="onCardClick(${idx})">
       <div class="c-top">
         <div class="c-top-left">
           ${slotHtml}
           <span class="type-pill k-snippet">SNIPPET</span>
-          <strong style="font-size:11.6px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" dir="auto">${esc(sn.title || 'Untitled snippet')}</strong>
+          <span class="rich-title" style="font-size:11.2px" dir="auto">${esc(sn.title || 'Snippet')}</span>
         </div>
         <div class="c-top-right">
-          ${kbdHtml}
-          ${catHtml}
+          ${sn.shortcut ? `<span class="kbd">${esc(sn.shortcut)}</span>` : ''}
         </div>
       </div>
-      <div class="c-body">
-        <div class="c-preview mono" dir="auto">${esc(sn.body || '')}</div>
-      </div>
-      <div class="c-actions">
-        <span class="c-meta">${uses} ${uses === 1 ? 'use' : 'uses'} · Macro ready</span>
-        <div class="c-btns" onclick="event.stopPropagation()">
-          <button class="act-btn accent" type="button" title="Expand macros &amp; paste" onclick="pasteSnippet(${sn.id})">Paste</button>
-          <button class="act-btn" type="button" title="Copy expanded snippet" onclick="copySnippet(${sn.id}, this)">Copy</button>
-        </div>
-      </div>
+      <div class="c-body"><div class="c-preview mono" dir="auto">${esc(sn.body || '')}</div></div>
     </article>`;
 }
 
@@ -858,55 +652,59 @@ function renderClipCard(item, idx) {
   const active = idx === activeIdx;
   const meta = getKindMeta(item);
   const slotHtml = idx < 9 ? `<span class="c-slot">${idx + 1}</span>` : '';
-  const pinHtml = item.pinned ? `<span class="pin-mark" title="Pinned (Alt+P)">
-    <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M16 3H8v2l2 2v5l-3 3v2h4v4h2v-4h4v-2l-3-3V7l2-2V3z"/></svg>
-  </span>` : '';
   const appName = shortApp(item.source_app);
-  const appHtml = appName ? `<span class="app-chip" title="${esc(item.source_app || '')}" dir="auto">${esc(appName)}</span>` : '';
   const relTime = fmtRelTime(item.updated_at || item.created_at);
+  const thumbVer = encodeURIComponent(item.updated_at || item.id);
 
   let bodyHtml = '';
   if (meta.kind === 'image') {
-    const dims = (item.image_width && item.image_height) ? `${item.image_width}×${item.image_height}` : 'PNG Image';
+    const dims = (item.image_width && item.image_height) ? `${item.image_width}×${item.image_height}` : 'Image';
     bodyHtml = `
-      <div class="img-row">
-        <div class="img-thumb-box"><img src="/api/clips/${item.id}/thumb" loading="lazy" alt="Clipboard image" /></div>
-        <div class="img-meta">
-          <span class="img-dims">${esc(dims)}</span>
-          <span class="img-sub">${fmtBytes(item.byte_size)}${item.source_title ? ' · ' + esc(item.source_title) : ''}</span>
-        </div>
+      <div class="thumb-box wide"><img src="/api/clips/${item.id}/thumb?v=${thumbVer}" loading="lazy" alt="Image" /></div>
+      <div class="rich-col">
+        <div class="rich-title">${esc(dims)}</div>
+        <div class="rich-sub">${fmtBytes(item.byte_size)}${item.source_title ? ' · ' + esc(item.source_title) : ''}</div>
+      </div>`;
+  } else if (meta.kind === 'files') {
+    const ext = (item.file_ext || 'FILE').toUpperCase();
+    const isPdf = ext === 'PDF';
+    const thumbHtml = item.has_thumbnail
+      ? `<div class="thumb-box contain"><img src="/api/clips/${item.id}/thumb?v=${thumbVer}" loading="lazy" alt="${esc(ext)}" /></div>`
+      : `<div class="thumb-box"><div class="thumb-fallback ${isPdf ? 'is-pdf' : ''}">${esc(ext.slice(0, 4))}</div></div>`;
+
+    const primaryName = (item.preview || '').replace(/^\d+\s+files?:\s*/i, '') || `${item.file_count || 1} file(s)`;
+    const parts = [];
+    if (ext) parts.push(ext);
+    if (item.pdf_pages) parts.push(`${item.pdf_pages} ${item.pdf_pages === 1 ? 'page' : 'pages'}`);
+    if (item.file_bytes) parts.push(fmtBytes(item.file_bytes));
+    if (Number(item.file_count || 0) > 1) parts.push(`${item.file_count} items`);
+
+    bodyHtml = `
+      ${thumbHtml}
+      <div class="rich-col">
+        <div class="rich-title" dir="auto">${esc(primaryName)}</div>
+        <div class="rich-sub">${esc(parts.join(' · ') || 'Local file')}</div>
+        ${item.file_excerpt ? `<div class="rich-excerpt" dir="auto">${esc(item.file_excerpt)}</div>` : ''}
+      </div>`;
+  } else if (meta.kind === 'url') {
+    const title = item.link_title || item.domain || item.preview;
+    const sub = item.link_description || item.preview || '';
+    const siteLabel = item.link_site || item.domain || 'Link';
+    const thumbHtml = item.has_thumbnail
+      ? `<div class="thumb-box"><img src="/api/clips/${item.id}/thumb?v=${thumbVer}" loading="lazy" alt="Link preview" /></div>`
+      : '';
+    bodyHtml = `
+      ${thumbHtml}
+      <div class="rich-col">
+        <div class="rich-title" dir="auto">${esc(title)}</div>
+        <div class="rich-sub" dir="auto">${esc(siteLabel)}${sub && sub !== title ? ' · ' + esc(sub) : ''}</div>
       </div>`;
   } else if (meta.kind === 'color' && item.color_hex) {
     bodyHtml = `
-      <div class="swatch-wrap" title="${esc(item.color_hex)}">
-        <div class="swatch-fill" style="background:${esc(item.color_hex)}"></div>
-      </div>
-      <div class="color-meta">
-        <span class="color-hex">${esc(item.color_hex.toUpperCase())}</span>
-        <div class="c-preview" dir="auto" style="-webkit-line-clamp:1">${esc(item.preview || item.color_hex)}</div>
-      </div>`;
-  } else if (meta.kind === 'files') {
-    const count = Number(item.file_count || 0);
-    bodyHtml = `
-      <div style="display:flex;flex-direction:column;gap:4px;min-width:0;flex:1">
-        <div class="smart-row">
-          <span class="file-badge">
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>
-            ${count} ${count === 1 ? 'file' : 'files'}
-          </span>
-        </div>
-        <div class="c-preview" dir="auto">${esc(item.preview || '')}</div>
-      </div>`;
-  } else if (meta.kind === 'url') {
-    bodyHtml = `
-      <div style="display:flex;flex-direction:column;gap:4px;min-width:0;flex:1">
-        ${item.domain ? `<div class="smart-row">
-          <span class="domain-chip" dir="auto">
-            <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-            ${esc(item.domain)}
-          </span>
-        </div>` : ''}
-        <div class="c-preview" dir="auto">${esc(item.preview || '')}</div>
+      <div class="swatch-wrap"><div class="swatch-fill" style="background:${esc(item.color_hex)}"></div></div>
+      <div class="rich-col">
+        <div class="rich-title" style="font-family:var(--font-mono)">${esc(item.color_hex.toUpperCase())}</div>
+        <div class="rich-sub" dir="auto">${esc(item.preview || '')}</div>
       </div>`;
   } else if (meta.kind === 'code' || meta.kind === 'json') {
     bodyHtml = `<div class="c-preview mono" dir="auto">${esc(item.preview || '')}</div>`;
@@ -914,32 +712,22 @@ function renderClipCard(item, idx) {
     bodyHtml = `<div class="c-preview" dir="auto">${esc(item.preview || '')}</div>`;
   }
 
-  let quickSmartBtns = '';
+  const isMoreOpen = moreOpenId === item.id;
+  let moreBtns = `<button class="act-chip" type="button" onclick="pasteClip(${item.id}, true)">Plain</button>`;
+  moreBtns += `<button class="act-chip" type="button" onclick="enqueueItem(${item.id}, this)">+Queue</button>`;
   if (meta.kind === 'url') {
-    quickSmartBtns += `<button class="act-btn accent" type="button" title="Strip UTM &amp; tracking params (Shift+Click to paste)" onclick="quickTransform(${item.id}, 'strip_utm', event, this)">Strip UTM</button>`;
+    moreBtns += `<button class="act-chip accent" type="button" onclick="quickTransform(${item.id}, 'strip_utm', event, this)">Strip UTM</button>`;
   } else if (meta.kind === 'json') {
-    quickSmartBtns += `<button class="act-btn accent" type="button" title="Pretty-print JSON (Shift+Click to paste)" onclick="quickTransform(${item.id}, 'pretty_json', event, this)">Pretty</button>`;
-    quickSmartBtns += `<button class="act-btn" type="button" title="Minify JSON (Shift+Click to paste)" onclick="quickTransform(${item.id}, 'minify_json', event, this)">Minify</button>`;
+    moreBtns += `<button class="act-chip accent" type="button" onclick="quickTransform(${item.id}, 'pretty_json', event, this)">Pretty</button>`;
+    moreBtns += `<button class="act-chip" type="button" onclick="quickTransform(${item.id}, 'minify_json', event, this)">Minify</button>`;
   }
-
-  const txToggleBtn = isTextTransformable(item)
-    ? `<button class="act-btn ${openTxId === item.id ? 'accent' : ''}" type="button" title="Quick text transforms" onclick="toggleTxMenu(${item.id})">Fx</button>`
-    : '';
-
-  const sizeMeta = meta.kind === 'image'
-    ? fmtBytes(item.byte_size)
-    : (item.line_count > 1 ? `${item.line_count}L · ${fmtBytes(item.byte_size)}` : `${Number(item.char_count || 0)} ch`);
-
-  const txOpen = openTxId === item.id;
-  const txDrawerHtml = isTextTransformable(item) ? `
-    <div class="tx-drawer ${txOpen ? 'open' : ''}" onclick="event.stopPropagation()">
-      <button class="tx-btn" type="button" title="Convert to UPPERCASE (Shift+Click to paste)" onclick="quickTransform(${item.id}, 'upper', event, this)">UPPER</button>
-      <button class="tx-btn" type="button" title="Convert to lowercase (Shift+Click to paste)" onclick="quickTransform(${item.id}, 'lower', event, this)">lower</button>
-      <button class="tx-btn" type="button" title="Convert to Title Case (Shift+Click to paste)" onclick="quickTransform(${item.id}, 'title_case', event, this)">Title</button>
-      <button class="tx-btn" type="button" title="Trim whitespace (Shift+Click to paste)" onclick="quickTransform(${item.id}, 'trim', event, this)">Trim</button>
-      <button class="tx-btn" type="button" title="Base64 Decode (Shift+Click to paste)" onclick="quickTransform(${item.id}, 'base64_decode', event, this)">B64 Dec</button>
-      <button class="tx-btn" type="button" title="Base64 Encode (Shift+Click to paste)" onclick="quickTransform(${item.id}, 'base64_encode', event, this)">B64 Enc</button>
-    </div>` : '';
+  if (isTextTransformable(item)) {
+    moreBtns += `<button class="act-chip" type="button" onclick="quickTransform(${item.id}, 'upper', event, this)">UPPER</button>`;
+    moreBtns += `<button class="act-chip" type="button" onclick="quickTransform(${item.id}, 'lower', event, this)">lower</button>`;
+    moreBtns += `<button class="act-chip" type="button" onclick="quickTransform(${item.id}, 'trim', event, this)">Trim</button>`;
+    moreBtns += `<button class="act-chip" type="button" onclick="quickTransform(${item.id}, 'base64_decode', event, this)">B64 Dec</button>`;
+  }
+  moreBtns += `<button class="act-chip danger" type="button" onclick="deleteItem(${item.id})">Delete</button>`;
 
   return `
     <article class="clip-card ${active ? 'active' : ''}" data-idx="${idx}" onclick="onCardClick(${idx})">
@@ -947,29 +735,20 @@ function renderClipCard(item, idx) {
         <div class="c-top-left">
           ${slotHtml}
           <span class="type-pill ${meta.cls}">${esc(meta.label)}</span>
-          ${pinHtml}
-          ${appHtml}
+          ${appName ? `<span class="c-src" dir="auto">${esc(appName)}</span>` : ''}
         </div>
-        <div class="c-top-right">
+        <div class="c-top-right" onclick="event.stopPropagation()">
           <span class="c-time">${esc(relTime)}</span>
+          <button class="card-mini-btn ${item.pinned ? 'pinned' : ''}" type="button" title="Pin / Unpin (Alt+P)" onclick="togglePin(${item.id}, ${!item.pinned})">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="${item.pinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+          </button>
+          <button class="card-mini-btn ${isMoreOpen ? 'menu-open' : ''}" type="button" title="More actions" onclick="toggleMoreMenu(${item.id})">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+          </button>
         </div>
       </div>
       <div class="c-body">${bodyHtml}</div>
-      ${txDrawerHtml}
-      <div class="c-actions">
-        <span class="c-meta">${esc(sizeMeta)}</span>
-        <div class="c-btns" onclick="event.stopPropagation()">
-          ${quickSmartBtns}
-          ${txToggleBtn}
-          <button class="act-btn" type="button" title="Add to Paste Queue" onclick="enqueueItem(${item.id}, this)">+Queue</button>
-          <button class="act-btn ${item.pinned ? 'pin-on' : ''}" type="button" title="${item.pinned ? 'Unpin (Alt+P)' : 'Pin (Alt+P)'}" onclick="togglePin(${item.id}, ${!item.pinned})">
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="${item.pinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
-          </button>
-          <button class="act-btn danger" type="button" title="Delete item (Del)" onclick="deleteItem(${item.id})">
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
-          </button>
-        </div>
-      </div>
+      <div class="more-drawer ${isMoreOpen ? 'open' : ''}" onclick="event.stopPropagation()">${moreBtns}</div>
     </article>`;
 }
 
@@ -990,7 +769,7 @@ function setActiveIdx(idx) {
 function onSearchInput() {
   clearTimeout(searchDebounce);
   activeIdx = 0;
-  searchDebounce = setTimeout(fetchList, 90);
+  searchDebounce = setTimeout(fetchList, 80);
 }
 
 function clearSearch() {
@@ -1003,7 +782,7 @@ function clearSearch() {
 function setFilter(f) {
   curFilter = f;
   activeIdx = 0;
-  openTxId = null;
+  moreOpenId = null;
   document.querySelectorAll('#filterStrip .f-pill').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.filter === f);
   });
@@ -1036,18 +815,6 @@ async function pasteSnippet(id) {
   } catch (e) {}
 }
 
-async function copySnippet(id, btn) {
-  try {
-    const r = await api(`/api/snippets/${id}/copy`, 'POST');
-    if (btn && r) {
-      const orig = btn.textContent;
-      btn.classList.add('done');
-      btn.textContent = 'Copied';
-      setTimeout(() => { btn.classList.remove('done'); btn.textContent = orig; }, 1100);
-    }
-  } catch (e) {}
-}
-
 async function togglePin(id, nextPinned) {
   try {
     await api(`/api/clips/${id}/pin`, 'POST', { pinned: !!nextPinned });
@@ -1072,14 +839,14 @@ async function enqueueItem(id, btn) {
       const orig = btn.textContent;
       btn.classList.add('done');
       btn.textContent = 'Queued';
-      setTimeout(() => { btn.classList.remove('done'); btn.textContent = orig; }, 1000);
+      setTimeout(() => { btn.classList.remove('done'); btn.textContent = orig; }, 900);
     }
     await refreshStateOnly();
   } catch (e) {}
 }
 
-function toggleTxMenu(id) {
-  openTxId = openTxId === id ? null : id;
+function toggleMoreMenu(id) {
+  moreOpenId = moreOpenId === id ? null : id;
   renderList();
 }
 
@@ -1088,30 +855,28 @@ async function quickTransform(id, op, ev, btn) {
   const pasteNow = !!(ev && ev.shiftKey);
   try {
     const r = await api(`/api/clips/${id}/transform`, 'POST', { op, paste: pasteNow, save: true });
-    if (r && r.ok) {
-      if (btn && !pasteNow) {
+    if (r && r.ok && !pasteNow) {
+      if (btn) {
         const orig = btn.textContent;
         btn.classList.add('done');
         btn.textContent = 'Done';
-        setTimeout(() => { btn.classList.remove('done'); btn.textContent = orig; }, 900);
+        setTimeout(() => { btn.classList.remove('done'); btn.textContent = orig; }, 800);
       }
-      if (!pasteNow) await fetchList();
+      await fetchList();
     }
   } catch (e) {}
 }
 
 async function togglePause() {
   try {
-    const nextPaused = !(appState && appState.monitoring_paused);
-    await api('/api/pause', 'POST', { paused: nextPaused });
+    await api('/api/pause', 'POST', { paused: !(appState && appState.monitoring_paused) });
     await refreshStateOnly();
   } catch (e) {}
 }
 
 async function toggleQueueMode() {
   try {
-    const nextEnabled = !(appState && appState.queue_mode);
-    await api('/api/queue/toggle', 'POST', { enabled: nextEnabled });
+    await api('/api/queue/toggle', 'POST', { enabled: !(appState && appState.queue_mode) });
     await refreshStateOnly();
   } catch (e) {}
 }
@@ -1132,41 +897,20 @@ function hidePopup() {
   api('/api/win', 'POST', { action: 'popup_hide' }).catch(() => {});
 }
 
-// ── Keyboard-First Navigation ──
 window.addEventListener('keydown', e => {
   const key = e.key;
-
   if (key === 'Escape') {
     e.preventDefault();
-    if (openTxId !== null) {
-      openTxId = null;
-      renderList();
-      return;
-    }
-    if (searchInput.value.trim().length > 0) {
-      clearSearch();
-      return;
-    }
+    if (moreOpenId !== null) { moreOpenId = null; renderList(); return; }
+    if (searchInput.value.trim().length > 0) { clearSearch(); return; }
     hidePopup();
     return;
   }
-
-  if (key === 'ArrowDown') {
-    e.preventDefault();
-    setActiveIdx(activeIdx + 1);
-    return;
-  }
-
-  if (key === 'ArrowUp') {
-    e.preventDefault();
-    setActiveIdx(activeIdx - 1);
-    return;
-  }
-
+  if (key === 'ArrowDown') { e.preventDefault(); setActiveIdx(activeIdx + 1); return; }
+  if (key === 'ArrowUp') { e.preventDefault(); setActiveIdx(activeIdx - 1); return; }
   if ((e.ctrlKey || e.metaKey) && !e.altKey && key >= '1' && key <= '9') {
     e.preventDefault();
-    const slotIdx = Number(key) - 1;
-    const item = curItems[slotIdx];
+    const item = curItems[Number(key) - 1];
     if (item) {
       const wantPlain = e.shiftKey && (!appState || appState.plain_paste_shift_enter !== false);
       if (item._isSnippet) pasteSnippet(item.id);
@@ -1174,26 +918,23 @@ window.addEventListener('keydown', e => {
     }
     return;
   }
-
   if (e.altKey && key.toLowerCase() === 'p') {
     e.preventDefault();
     const item = curItems[activeIdx];
     if (item && !item._isSnippet) togglePin(item.id, !item.pinned);
     return;
   }
-
   if (key === 'Delete') {
-    const inInputMid = document.activeElement === searchInput &&
+    const inMid = document.activeElement === searchInput &&
       searchInput.selectionStart !== null &&
       searchInput.selectionStart < searchInput.value.length;
-    if (!inInputMid) {
+    if (!inMid) {
       e.preventDefault();
       const item = curItems[activeIdx];
       if (item) deleteItem(item.id);
     }
     return;
   }
-
   if (key === 'Enter') {
     const tag = document.activeElement ? document.activeElement.tagName : '';
     if (tag === 'BUTTON' && document.activeElement !== searchInput) return;
@@ -1207,9 +948,7 @@ window.addEventListener('keydown', e => {
 });
 
 async function pollLoop() {
-  try {
-    await refreshStateOnly();
-  } catch (e) {}
+  try { await refreshStateOnly(); } catch (e) {}
   setTimeout(pollLoop, 450);
 }
 

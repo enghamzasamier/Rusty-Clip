@@ -338,7 +338,16 @@ fn hotkey_state_from_config(cfg: &AppConfig) -> HotkeyConfigState {
 fn handle_clipboard_event(app: &Arc<SharedApp>, event: ClipboardEvent) {
     match event {
         ClipboardEvent::Captured(cap) => {
-            let max_items = app.config.lock().map(|c| c.max_items).unwrap_or(500);
+            let (max_items, link_preview_enabled, show_capture_toasts) = app
+                .config
+                .lock()
+                .map(|c| (c.max_items, c.link_preview_enabled, c.show_capture_toasts))
+                .unwrap_or((500, true, false));
+            let captured_url = if cap.kind == crate::vault::ClipKind::Url {
+                cap.payload.text.clone()
+            } else {
+                None
+            };
             let input = NewClipInput {
                 kind: cap.kind,
                 sha256: cap.sha256,
@@ -354,6 +363,29 @@ fn handle_clipboard_event(app: &Arc<SharedApp>, event: ClipboardEvent) {
             match app.vault.insert_or_bump(input, max_items) {
                 Ok((summary, _is_new)) => {
                     app.bump_latest_seq();
+                    if link_preview_enabled
+                        && let Some(url) = captured_url
+                        && (!summary.has_thumbnail || summary.link_description.is_none())
+                    {
+                        let app_bg = Arc::clone(app);
+                        let clip_id = summary.id;
+                        thread::spawn(move || {
+                            if let Some(meta) = crate::link_preview::fetch_link_preview(&url)
+                                && app_bg
+                                    .vault
+                                    .update_link_preview(
+                                        clip_id,
+                                        meta.title,
+                                        meta.description,
+                                        meta.site_name,
+                                        meta.thumbnail_png,
+                                    )
+                                    .unwrap_or(false)
+                            {
+                                app_bg.bump_latest_seq();
+                            }
+                        });
+                    }
                     let source = if summary.source_app.trim().is_empty() {
                         "Clipboard".to_string()
                     } else {
@@ -374,7 +406,7 @@ fn handle_clipboard_event(app: &Arc<SharedApp>, event: ClipboardEvent) {
                             Some(summary.id),
                             2600,
                         );
-                    } else if app.config.lock().map(|c| c.show_capture_toasts).unwrap_or(false) {
+                    } else if show_capture_toasts {
                         app.notify_toast(
                             "copied",
                             "COPIED",
@@ -954,7 +986,7 @@ fn handle_request(app: Arc<SharedApp>, mut req: Request) {
             "popup_h" => body
                 .get("h")
                 .and_then(|v| v.as_f64())
-                .map(|h| WinAction::SetPopupHeight(h.clamp(380.0, 760.0))),
+                .map(|h| WinAction::SetPopupHeight(h.clamp(320.0, 560.0))),
             "toast_hide" => Some(WinAction::HideToast),
             "toast_hover" => Some(WinAction::ToastHover(
                 body.get("hovered").and_then(|v| v.as_bool()).unwrap_or(false),

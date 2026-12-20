@@ -2,6 +2,7 @@
 
 mod config;
 mod hotkey;
+mod link_preview;
 mod server;
 mod tray;
 mod vault;
@@ -27,10 +28,10 @@ const STUDIO_W: f64 = 1220.0;
 const STUDIO_H: f64 = 780.0;
 const STUDIO_MIN_W: f64 = 940.0;
 const STUDIO_MIN_H: f64 = 600.0;
-const POPUP_W: f64 = 420.0;
-const POPUP_H: f64 = 580.0;
-const TOAST_W: f64 = 356.0;
-const TOAST_H: f64 = 104.0;
+const POPUP_W: f64 = 360.0;
+const POPUP_H: f64 = 460.0;
+const TOAST_W: f64 = 332.0;
+const TOAST_H: f64 = 74.0;
 
 /// Append a timestamped diagnostic line to `%LOCALAPPDATA%\rusty-clips\app.log`.
 pub fn log_line(msg: &str) {
@@ -441,7 +442,7 @@ fn main() {
                         &mut popup_shown_at,
                         &mut popup_was_focused,
                     );
-                } else {
+                } else if !start_in_tray {
                     let total = app
                         .vault
                         .stats(Some(&AppConfig::db_path()))

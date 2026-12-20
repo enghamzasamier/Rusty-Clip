@@ -231,12 +231,10 @@
     background: linear-gradient(145deg, rgba(229, 163, 68, 0.11), rgba(18, 18, 22, 0.92));
   }
   .rv-mascot-avatar {
-    width: 40px; height: 40px; border-radius: 10px; background: #0b0b0e; flex-shrink: 0;
+    width: 36px; height: 36px; border-radius: 9px; background: rgba(255, 107, 34, 0.14); flex-shrink: 0;
     display: grid; place-items: center; overflow: hidden;
-    border: 1px solid rgba(255, 107, 34, 0.28);
-    box-shadow: 0 0 14px rgba(255, 107, 34, 0.16);
+    border: 1px solid rgba(255, 107, 34, 0.34); color: var(--amber-hi);
   }
-  .rv-mascot-avatar img { width: 34px; height: 34px; object-fit: contain; mix-blend-mode: lighten; }
   .rv-mascot-meta { min-width: 0; flex: 1; }
   .rv-mascot-meta strong { display: block; font-size: 11.4px; color: #fff; font-weight: 700; }
   .rv-mascot-meta span { display: block; font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -708,11 +706,10 @@
     display: flex; flex-direction: column; align-items: center; gap: 10px; color: var(--muted);
   }
   .empty-orb {
-    width: 60px; height: 60px; border-radius: 17px; background: #0c0c10;
-    border: 1px solid rgba(255, 107, 34, 0.25); box-shadow: 0 0 24px rgba(255, 107, 34, 0.14);
+    width: 46px; height: 46px; border-radius: 12px; background: var(--surface-2);
+    border: 1px solid var(--border); color: var(--muted);
     display: grid; place-items: center; overflow: hidden;
   }
-  .empty-orb img { width: 52px; height: 52px; object-fit: contain; mix-blend-mode: lighten; }
   .empty strong { font-size: 14px; color: var(--ivory); }
   .empty p { font-size: 12px; max-width: 340px; line-height: 1.5; }
 
@@ -794,7 +791,9 @@
   <!-- LEFT SIDEBAR (264px) -->
   <aside class="sidebar">
     <div class="brand">
-      <img class="brand-logo" src="/assets/logo.png" alt="rusty clips" onerror="this.style.display='none'" />
+      <div class="brand-logo" style="display:grid;place-items:center;background:var(--amber-soft);border:1px solid var(--amber-border);color:var(--amber-hi);box-shadow:none">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+      </div>
       <span class="brand-word">rusty clips</span>
       <span class="brand-badge">Studio</span>
     </div>
@@ -856,7 +855,7 @@
     <div class="sb-foot">
       <div class="rv-mascot-card" id="sbMascot" title="Inspect AES-256-GCM Vault &amp; Security" onclick="setView('settings')">
         <div class="rv-mascot-avatar">
-          <img src="/assets/mascot.png" alt="Rusty" />
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
         </div>
         <div class="rv-mascot-meta">
           <strong id="mascotVaultTitle">AES-256-GCM Vault</strong>
@@ -1141,8 +1140,15 @@
             </div>
             <div class="s-row">
               <div class="s-row-info">
+                <span class="s-row-title">Rich Link Previews</span>
+                <span class="s-row-desc">Fetch title, summary &amp; thumbnail for public URLs (skips localhost &amp; tokens)</span>
+              </div>
+              <div class="sw on" id="swLinkPreview" onclick="toggleCfgFlag('link_preview_enabled')"></div>
+            </div>
+            <div class="s-row">
+              <div class="s-row-info">
                 <span class="s-row-title">Show Capture Toasts</span>
-                <span class="s-row-desc">Non-focus-stealing mascot notification on clip actions</span>
+                <span class="s-row-desc">Optional compact notification when copying items</span>
               </div>
               <div class="sw" id="swCapToast" onclick="toggleCfgFlag('show_capture_toasts')"></div>
             </div>
@@ -1443,7 +1449,10 @@ async function pollState() {
 function getKindInfo(item) {
   const k = String(item.kind || 'text').toLowerCase();
   if (k === 'image' || item.has_image) return { kind: 'image', label: 'IMG', cls: 'k-image' };
-  if (k === 'files' || k === 'file' || Number(item.file_count || 0) > 0) return { kind: 'files', label: 'FILES', cls: 'k-files' };
+  if (k === 'files' || k === 'file' || Number(item.file_count || 0) > 0) {
+    const ext = (item.file_ext || '').toUpperCase();
+    return { kind: 'files', label: ext || 'FILES', cls: 'k-files' };
+  }
   if (k === 'color' || item.color_hex) return { kind: 'color', label: 'COLOR', cls: 'k-color' };
   if (k === 'json') return { kind: 'json', label: 'JSON', cls: 'k-json' };
   if (k === 'url' || k === 'link' || k === 'links' || item.domain) return { kind: 'url', label: 'URL', cls: 'k-url' };
@@ -1536,9 +1545,9 @@ function renderClipsList() {
     const hasFilter = document.getElementById('sbSearch').value.trim() || curFilter !== 'all' || curApp || curTag;
     wrap.innerHTML = `
       <div class="empty">
-        <div class="empty-orb"><img src="/assets/mascot.png" alt="Rusty" /></div>
+        <div class="empty-orb"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg></div>
         <strong>${hasFilter ? 'No matching clips' : 'Clipboard vault is empty'}</strong>
-        <p>${hasFilter ? 'Adjust your search query, category chip, app filter, or tag.' : 'Copy text, code, links, colors, images, or files anywhere on Windows to capture them securely.'}</p>
+        <p>${hasFilter ? 'Adjust your search query, category chip, app filter, or tag.' : 'Copy text, code, links, colors, images, files, or PDFs anywhere on Windows to capture them securely.'}</p>
         ${hasFilter ? `<button class="btn btn-sm" type="button" onclick="resetClipFilters()">Reset Filters</button>` : ''}
       </div>`;
     return;
@@ -1548,16 +1557,23 @@ function renderClipsList() {
     const info = getKindInfo(c);
     const active = c.id === selectedClipId;
     const pinIcon = c.pinned ? `<svg width="11" height="11" viewBox="0 0 24 24" fill="#ff8a42" style="flex-shrink:0"><path d="M16 3H8v2l2 2v5l-3 3v2h4v4h2v-4h4v-2l-3-3V7l2-2V3z"/></svg>` : '';
+    const thumbVer = encodeURIComponent(c.updated_at || c.id);
     let mediaLead = '';
-    if (info.kind === 'image') {
-      mediaLead = `<div class="c-item-thumb"><img src="/api/clips/${c.id}/thumb" loading="lazy" alt="" /></div>`;
+    if (info.kind === 'image' || c.has_thumbnail) {
+      mediaLead = `<div class="c-item-thumb"><img src="/api/clips/${c.id}/thumb?v=${thumbVer}" loading="lazy" alt="" /></div>`;
     } else if (info.kind === 'color' && c.color_hex) {
       mediaLead = `<div class="c-item-swatch" style="background:${esc(c.color_hex)}"></div>`;
     }
     const tagsHtml = (c.tags || []).length ? `<div class="c-item-tags">${c.tags.map(t => `<span class="tag-pill" onclick="event.stopPropagation();setTagFilter('${esc(t)}')">#${esc(t)}</span>`).join('')}</div>` : '';
-    const previewTxt = info.kind === 'image'
-      ? `${c.image_width || '?'}×${c.image_height || '?'} PNG · ${fmtBytes(c.byte_size)}`
-      : (c.preview || c.color_hex || '');
+    let previewTxt = c.preview || c.color_hex || '';
+    if (info.kind === 'image') {
+      previewTxt = `${c.image_width || '?'}×${c.image_height || '?'} PNG · ${fmtBytes(c.byte_size)}`;
+    } else if (info.kind === 'url' && c.link_title) {
+      previewTxt = `${c.link_title}${c.link_site ? ' — ' + c.link_site : (c.domain ? ' — ' + c.domain : '')}`;
+    } else if (info.kind === 'files') {
+      const extra = [c.pdf_pages ? `${c.pdf_pages}p` : '', c.file_bytes ? fmtBytes(c.file_bytes) : ''].filter(Boolean).join(' · ');
+      previewTxt = extra ? `${c.preview} (${extra})` : c.preview;
+    }
 
     return `
       <div class="c-item ${active ? 'active' : ''} ${compactMode ? 'compact' : ''}" onclick="selectClip(${c.id})">
@@ -1663,7 +1679,7 @@ function renderDetailPane() {
     dirtyEl.textContent = '';
     pane.innerHTML = `
       <div class="empty">
-        <div class="empty-orb"><img src="/assets/mascot.png" alt="Rusty" /></div>
+        <div class="empty-orb"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg></div>
         <strong>No clip selected</strong>
         <p>Select a captured clip on the left to inspect encrypted metadata, edit text, run quick transforms, or manage tags.</p>
       </div>`;
@@ -1710,24 +1726,61 @@ function renderDetailPane() {
       </div>`;
   }
 
-  // 3. File List Viewer
+  // 2.5 Rich Link Preview (Title, Description, Site & OG Thumbnail)
+  if (info.kind === 'url' && (d.link_title || d.link_description || d.link_site || d.has_thumbnail || d.domain)) {
+    const thumbVer = encodeURIComponent(d.updated_at || d.id);
+    richHtml += `
+      <div class="rich-card" style="display:flex;align-items:center;gap:12px">
+        ${d.has_thumbnail ? `<div style="width:96px;height:68px;border-radius:8px;overflow:hidden;border:1px solid var(--border);flex-shrink:0;background:#0b0b0f"><img src="/api/clips/${d.id}/thumb?v=${thumbVer}" style="width:100%;height:100%;object-fit:cover;display:block" alt="Link preview" /></div>` : ''}
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+          <div style="font-size:10.5px;font-family:var(--font-mono);color:var(--amber-hi);text-transform:uppercase;letter-spacing:0.05em" dir="auto">${esc(d.link_site || d.domain || 'Web Link')}</div>
+          <div style="font-size:13.5px;font-weight:700;color:var(--ivory);line-height:1.3" dir="auto">${esc(d.link_title || d.domain || d.text || '')}</div>
+          ${d.link_description ? `<div style="font-size:11.5px;color:var(--muted);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden" dir="auto">${esc(d.link_description)}</div>` : ''}
+        </div>
+      </div>`;
+  }
+
+  // 3. File / PDF List & Shell Preview Viewer
   if (Array.isArray(d.files) && d.files.length > 0) {
-    const fileRows = d.files.map(f => {
+    const metaList = Array.isArray(d.file_meta) ? d.file_meta : [];
+    const thumbVer = encodeURIComponent(d.updated_at || d.id);
+    const fileRows = d.files.map((f, idx) => {
       const fullPath = typeof f === 'string' ? f : (f.path || f.name || JSON.stringify(f));
+      const fm = metaList[idx] || {};
       const parts = String(fullPath).split(/[/\\]/);
-      const name = parts.pop() || fullPath;
+      const name = fm.name || parts.pop() || fullPath;
       const dir = parts.join('\\');
+      const badges = [];
+      if (fm.ext) badges.push(fm.ext);
+      if (fm.pdf_pages) badges.push(`${fm.pdf_pages} pages`);
+      if (fm.size_bytes) badges.push(fmtBytes(fm.size_bytes));
       return `
         <div class="file-item">
           <div class="file-item-path">
-            <span class="file-item-name" dir="auto">${esc(name)}</span>
+            <div style="display:flex;align-items:center;gap:7px">
+              <span class="file-item-name" dir="auto">${esc(name)}</span>
+              ${badges.length ? `<span class="kbd">${esc(badges.join(' · '))}</span>` : ''}
+            </div>
             ${dir ? `<span class="file-item-dir" dir="auto">${esc(dir)}</span>` : ''}
+            ${fm.text_excerpt ? `<div style="margin-top:4px;font-family:var(--font-mono);font-size:10.5px;color:var(--text-2);background:var(--bg);border:1px solid var(--border-soft);padding:5px 7px;border-radius:6px;white-space:pre-wrap" dir="auto">${esc(fm.text_excerpt)}</div>` : ''}
           </div>
           <button class="btn btn-sm" type="button" onclick="copyLiteral('${esc(String(fullPath).replace(/\\/g, '\\\\'))}')">Copy Path</button>
         </div>`;
     }).join('');
+    const heroThumb = d.has_thumbnail
+      ? `<div style="display:flex;align-items:center;gap:12px;padding-bottom:8px;border-bottom:1px solid var(--border-soft)">
+           <div style="width:86px;height:86px;border-radius:9px;overflow:hidden;border:1px solid var(--border);background:#0c0c10;display:grid;place-items:center;flex-shrink:0">
+             <img src="/api/clips/${d.id}/thumb?v=${thumbVer}" style="width:100%;height:100%;object-fit:contain" alt="File preview" />
+           </div>
+           <div style="min-width:0;display:flex;flex-direction:column;gap:4px">
+             <strong style="font-size:13px;color:var(--ivory)" dir="auto">${esc(d.file_ext || 'File')} Preview</strong>
+             <span style="font-size:11.5px;color:var(--muted)">${[d.pdf_pages ? `${d.pdf_pages} pages` : '', d.file_bytes ? fmtBytes(d.file_bytes) : ''].filter(Boolean).join(' · ') || 'Windows Shell Thumbnail'}</span>
+           </div>
+         </div>`
+      : '';
     richHtml += `
       <div class="rich-card files-viewer">
+        ${heroThumb}
         <div style="display:flex;align-items:center;justify-content:space-between">
           <span class="mono-num" style="font-size:11.5px;font-weight:700;color:var(--ivory)">${d.files.length} ${d.files.length === 1 ? 'File' : 'Files'}</span>
           <button class="btn btn-sm" type="button" onclick="copyAllFilePaths()">Copy All Paths</button>
@@ -2017,7 +2070,7 @@ function renderQueueList() {
   if (!queueItems.length) {
     el.innerHTML = `
       <div class="empty">
-        <div class="empty-orb"><img src="/assets/mascot.png" alt="Rusty" /></div>
+        <div class="empty-orb"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg></div>
         <strong>Paste queue is empty</strong>
         <p>Enable Queue Mode and copy items sequentially, or click +Q on any clip in the vault.</p>
         <button class="btn btn-amber-soft" type="button" onclick="setView('clips')">Browse Clips</button>
@@ -2142,7 +2195,7 @@ function renderSnippetsList() {
   if (!snippets.length) {
     el.innerHTML = `
       <div class="empty" style="padding:28px 14px">
-        <div class="empty-orb"><img src="/assets/mascot.png" alt="Rusty" /></div>
+        <div class="empty-orb"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></div>
         <strong>No snippets yet</strong>
         <p>Create reusable templates with dynamic macros like {{date}}, {{uuid}}, and {{clip}}.</p>
       </div>`;
@@ -2306,7 +2359,8 @@ function syncConfigUi() {
   document.getElementById('swPrivSkip').classList.toggle('on', cfg.privacy_auto_skip !== false);
   document.getElementById('swPauseCfg').classList.toggle('on', !!cfg.monitoring_paused);
   document.getElementById('swAutoStart').classList.toggle('on', !!cfg.auto_start_windows);
-  document.getElementById('swCapToast').classList.toggle('on', cfg.show_capture_toasts !== false);
+  document.getElementById('swLinkPreview').classList.toggle('on', cfg.link_preview_enabled !== false);
+  document.getElementById('swCapToast').classList.toggle('on', !!cfg.show_capture_toasts);
   document.getElementById('swSkipToast').classList.toggle('on', cfg.show_skipped_toasts !== false);
 
   const isBR = String(cfg.anchor_mode || '').toLowerCase().includes('bottom');
@@ -2539,9 +2593,9 @@ function getQuickCommands() {
     { kind: 'cmd', title: appState?.monitoring_paused ? 'Resume Clipboard Monitoring' : 'Pause Clipboard Monitoring', sub: 'Toggle clipboard listener', badge: 'Privacy', run: () => togglePause() },
     { kind: 'cmd', title: appState?.queue_mode ? 'Turn Off Paste Queue Mode' : 'Turn On Paste Queue Mode', sub: 'Sequential FIFO copy-to-paste mode', badge: 'Queue', run: () => toggleQueueMode() },
     { kind: 'cmd', title: 'Paste Next Queued Item', sub: 'Send next item in Paste Queue', badge: 'Ctrl+Shift+Q', run: () => pasteNextQueue() },
-    { kind: 'cmd', title: 'Switch to Quick Picker', sub: 'Open 420×580 compact Win+V launcher', badge: 'Picker', run: () => switchToPicker() },
+    { kind: 'cmd', title: 'Switch to Quick Picker', sub: 'Open 360×460 compact Win+V launcher', badge: 'Picker', run: () => switchToPicker() },
     { kind: 'cmd', title: 'Export Vault as JSON', sub: 'Download decrypted vault backup', badge: 'Export', run: () => exportVault() },
-    { kind: 'cmd', title: 'Send Test Toast', sub: 'Preview floating Rusty mascot toast', badge: 'Toast', run: () => testToast() }
+    { kind: 'cmd', title: 'Send Test Toast', sub: 'Preview compact floating toast notification', badge: 'Toast', run: () => testToast() }
   ];
 }
 
