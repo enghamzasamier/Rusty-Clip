@@ -84,8 +84,8 @@ impl Default for AppConfig {
             compact_mode: false,
             theme: "graphite".to_string(),
             surface_mode: "transparent".to_string(),
-            surface_opacity: 78,
-            backdrop_material: "mica_alt".to_string(),
+            surface_opacity: 72,
+            backdrop_material: "acrylic".to_string(),
             custom_theme: CustomThemeColors::default(),
             blacklisted_processes: [
                 "KeePass.exe",
@@ -162,7 +162,7 @@ impl AppConfig {
             }
             cfg.surface_opacity = cfg.surface_opacity.clamp(35, 100);
             if cfg.backdrop_material.trim().is_empty() {
-                cfg.backdrop_material = "mica_alt".to_string();
+                cfg.backdrop_material = "acrylic".to_string();
             }
             return cfg;
         }
@@ -283,8 +283,8 @@ mod tests {
         assert!(!cfg.compact_mode);
         assert_eq!(cfg.theme, "graphite");
         assert_eq!(cfg.surface_mode, "transparent");
-        assert_eq!(cfg.surface_opacity, 78);
-        assert_eq!(cfg.backdrop_material, "mica_alt");
+        assert_eq!(cfg.surface_opacity, 72);
+        assert_eq!(cfg.backdrop_material, "acrylic");
         assert_eq!(cfg.custom_theme.accent, "#7CC4B8");
         assert!(cfg.blacklisted_processes.iter().any(|p| p == "Bitwarden.exe"));
 

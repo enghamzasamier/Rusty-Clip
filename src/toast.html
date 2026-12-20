@@ -123,6 +123,7 @@
 <script>
 const VALID_KINDS = new Set(['ready', 'copied', 'queue', 'skipped', 'snippet', 'vault', 'error']);
 const TOAST_THEMES = {
+  't3-mossrock':     { bg: '#090A09', text: '#F3F5F3', muted: '#95A099', accent: '#249C5C', hi: '#4ADE80', border: '#252B26' },
   'graphite':        { bg: '#202226', text: '#E6E8EB', muted: '#ADB2B8', accent: '#7CC4B8', hi: '#9CD8CE', border: '#383B42' },
   't3-glass':        { bg: '#101218', text: '#F4F6FA', muted: '#B4BCD0', accent: '#5EA1FF', hi: '#8DBDFF', border: '#2D3446' },
   'obsidian-orange': { bg: '#09090B', text: '#F5F5F7', muted: '#9292A4', accent: '#FF6B22', hi: '#FF944D', border: '#272731' },
@@ -144,7 +145,7 @@ function applyToastTheme(s) {
     ? { bg: ct.window_bg || '#202226', text: ct.text || '#E6E8EB', muted: '#ADB2B8', accent: ct.accent || '#7CC4B8', hi: ct.accent || '#9CD8CE', border: ct.border || '#383B42' }
     : (TOAST_THEMES[s.theme] || TOAST_THEMES['graphite']);
   const opaque = s.surface_mode === 'opaque';
-  const alpha = opaque ? 1 : Math.min(0.95, Math.max(0.45, (Number(s.surface_opacity || 78) / 100) + 0.08));
+  const alpha = opaque ? 1 : Math.min(0.92, Math.max(0.38, Number(s.surface_opacity || 72) / 100));
   const r = document.documentElement.style;
   r.setProperty('--bg', hexRgba(t.bg, alpha));
   r.setProperty('--text', t.text);

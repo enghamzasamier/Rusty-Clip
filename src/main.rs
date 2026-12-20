@@ -155,15 +155,33 @@ fn apply_window_material(hwnd_raw: isize, cfg: &AppConfig) {
             DWM_SYSTEMBACKDROP_TYPE, DWM_WINDOW_CORNER_PREFERENCE, DWMSBT_MAINWINDOW, DWMSBT_NONE,
             DWMSBT_TABBEDWINDOW, DWMSBT_TRANSIENTWINDOW, DWMWA_SYSTEMBACKDROP_TYPE,
             DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND,
-            DwmSetWindowAttribute,
+            DwmExtendFrameIntoClientArea, DwmSetWindowAttribute,
         };
+        use windows::Win32::UI::Controls::MARGINS;
 
         if hwnd_raw == 0 {
             return;
         }
         let hwnd = HWND(hwnd_raw as *mut core::ffi::c_void);
+        let is_transparent = !cfg.surface_mode.eq_ignore_ascii_case("opaque");
         let dark = BOOL(1);
+        let margins = if is_transparent {
+            MARGINS {
+                cxLeftWidth: -1,
+                cxRightWidth: -1,
+                cyTopHeight: -1,
+                cyBottomHeight: -1,
+            }
+        } else {
+            MARGINS {
+                cxLeftWidth: 0,
+                cxRightWidth: 0,
+                cyTopHeight: 0,
+                cyBottomHeight: 0,
+            }
+        };
         unsafe {
+            let _ = DwmExtendFrameIntoClientArea(hwnd, &margins);
             let _ = DwmSetWindowAttribute(
                 hwnd,
                 DWMWA_USE_IMMERSIVE_DARK_MODE,
@@ -177,15 +195,15 @@ fn apply_window_material(hwnd_raw: isize, cfg: &AppConfig) {
                 (&corner as *const DWM_WINDOW_CORNER_PREFERENCE).cast(),
                 size_of::<DWM_WINDOW_CORNER_PREFERENCE>() as u32,
             );
-            let backdrop = if cfg.surface_mode.eq_ignore_ascii_case("opaque")
+            let backdrop = if !is_transparent
                 || cfg.backdrop_material.eq_ignore_ascii_case("solid")
             {
                 DWMSBT_NONE
             } else {
                 match cfg.backdrop_material.as_str() {
-                    "acrylic" => DWMSBT_TRANSIENTWINDOW,
+                    "mica_alt" | "micaalt" => DWMSBT_TABBEDWINDOW,
                     "mica" => DWMSBT_MAINWINDOW,
-                    _ => DWMSBT_TABBEDWINDOW,
+                    _ => DWMSBT_TRANSIENTWINDOW,
                 }
             };
             let _ = DwmSetWindowAttribute(
@@ -340,6 +358,9 @@ fn open_popup_picker(
 ) {
     app.capture_target_context();
     position_popup(app, popup, popup_cur_w, popup_cur_h);
+    if let Ok(cfg) = app.config.lock() {
+        apply_window_material(popup.hwnd(), &cfg);
+    }
     app.popup_open_seq.fetch_add(1, Ordering::SeqCst);
     *popup_was_focused = false;
     popup.set_visible(true);
@@ -473,18 +494,21 @@ fn main() {
 
     let _studio_webview = WebViewBuilder::new()
         .with_transparent(true)
+        .with_background_color((0, 0, 0, 0))
         .with_url(&studio_url)
         .build(&studio)
         .expect("build studio webview");
 
     let popup_webview = WebViewBuilder::new()
         .with_transparent(true)
+        .with_background_color((0, 0, 0, 0))
         .with_url(&popup_url)
         .build(&popup)
         .expect("build popup webview");
 
     let _toast_webview = WebViewBuilder::new()
         .with_transparent(true)
+        .with_background_color((0, 0, 0, 0))
         .with_url(&toast_url)
         .build(&toast)
         .expect("build toast webview");
@@ -555,12 +579,17 @@ fn main() {
                 }
             }
             Event::UserEvent(action) => match action {
-                WinAction::Show => show_studio(
-                    &studio,
-                    &popup,
-                    &mut popup_hidden_at,
-                    &mut popup_was_focused,
-                ),
+                WinAction::Show => {
+                    if let Ok(cfg) = app.config.lock() {
+                        apply_window_material(studio.hwnd(), &cfg);
+                    }
+                    show_studio(
+                        &studio,
+                        &popup,
+                        &mut popup_hidden_at,
+                        &mut popup_was_focused,
+                    );
+                }
                 WinAction::Hide => {
                     studio.set_visible(false);
                 }

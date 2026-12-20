@@ -877,7 +877,7 @@ fn handle_request(app: Arc<SharedApp>, mut req: Request) {
         }
         new_cfg.surface_opacity = new_cfg.surface_opacity.clamp(35, 100);
         if new_cfg.backdrop_material.trim().is_empty() {
-            new_cfg.backdrop_material = "mica_alt".to_string();
+            new_cfg.backdrop_material = "acrylic".to_string();
         }
         new_cfg.save();
 

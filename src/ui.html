@@ -83,6 +83,8 @@
   .shell {
     display: grid; grid-template-columns: 264px 1fr;
     height: calc(100vh - 30px);
+    backdrop-filter: blur(12px) saturate(1.12);
+    -webkit-backdrop-filter: blur(12px) saturate(1.12);
     background:
       radial-gradient(ellipse 720px 360px at 0% 0%, var(--amber-glow), transparent 62%),
       radial-gradient(ellipse 520px 300px at 100% 100%, var(--amber-glow), transparent 60%),
@@ -305,7 +307,7 @@
 
   /* Topbar inside Views */
   .topbar {
-    min-height: 50px; padding: 7px 16px; background: rgba(14, 14, 18, 0.90);
+    min-height: 50px; padding: 7px 16px; background: var(--sidebar);
     border-bottom: 1px solid var(--border-soft);
     display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
     flex-shrink: 0;
@@ -716,7 +718,7 @@
   }
 
   /* Theme Presets, Palettes & Custom Theme Controls */
-  .theme-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .theme-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .theme-card {
     padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border);
     background: var(--bg); cursor: pointer; text-align: left;
@@ -2772,8 +2774,9 @@ async function handleImportVaultFile(inp) {
 
 // ── Studio Multi-Theme, Transparency & Custom Theme Engine ──
 const STUDIO_THEMES = {
-  'graphite':        { name: 'Graphite',        sub: 'RustyFiles · Mica Alt', win: '#202226', side: '#1A1C1F', card: '#2A2C31', card2: '#32343A', card3: '#3B3D44', border: '#3A3D44', bsoft: '#2C2F35', accent: '#7CC4B8', hi: '#9CD8CE', fg: '#0B2621', text: '#E6E8EB', text2: '#CED2D8', muted: '#ADB2B8', dim: '#80858C' },
-  't3-glass':        { name: 'T3 Glass',        sub: 'T3 Code · Glass 60',    win: '#101218', side: '#0B0D12', card: '#191C24', card2: '#222632', card3: '#2C3140', border: '#2D3446', bsoft: '#1F2432', accent: '#5EA1FF', hi: '#8DBDFF', fg: '#07162E', text: '#F4F6FA', text2: '#D8DFEC', muted: '#B4BCD0', dim: '#7D859B' },
+  't3-mossrock':     { name: 'T3 Mossrock',     sub: 'Active T3 Code',        win: '#090A09', side: '#0C0E0C', card: '#121513', card2: '#191D1A', card3: '#222824', border: '#252B26', bsoft: '#1B201C', accent: '#249C5C', hi: '#4ADE80', fg: '#FFFFFF', text: '#F3F5F3', text2: '#D0D7D2', muted: '#95A099', dim: '#647068' },
+  't3-glass':        { name: 'T3 Glass',        sub: 'T3 Code · Smoked Blue', win: '#101218', side: '#0B0D12', card: '#191C24', card2: '#222632', card3: '#2C3140', border: '#2D3446', bsoft: '#1F2432', accent: '#5EA1FF', hi: '#8DBDFF', fg: '#07162E', text: '#F4F6FA', text2: '#D8DFEC', muted: '#B4BCD0', dim: '#7D859B' },
+  'graphite':        { name: 'Graphite',        sub: 'RustyFiles Default',    win: '#202226', side: '#1A1C1F', card: '#2A2C31', card2: '#32343A', card3: '#3B3D44', border: '#3A3D44', bsoft: '#2C2F35', accent: '#7CC4B8', hi: '#9CD8CE', fg: '#0B2621', text: '#E6E8EB', text2: '#CED2D8', muted: '#ADB2B8', dim: '#80858C' },
   'obsidian-orange': { name: 'Obsidian Orange', sub: 'Rusty Clips Native',    win: '#09090B', side: '#0E0E12', card: '#131317', card2: '#1A1A20', card3: '#23232B', border: '#272731', bsoft: '#1C1C23', accent: '#FF6B22', hi: '#FF8A42', fg: '#FFFFFF', text: '#F5F5F7', text2: '#D4D4DC', muted: '#92929F', dim: '#5E5E69' },
   'carbon':          { name: 'Carbon',          sub: 'RustyFiles',            win: '#1C1C1C', side: '#171717', card: '#252525', card2: '#2E2E2E', card3: '#383838', border: '#363636', bsoft: '#272727', accent: '#A3D96B', hi: '#BCE68E', fg: '#162409', text: '#E8E8E8', text2: '#D0D0D0', muted: '#AEAEAE', dim: '#7C7C7C' },
   'charcoal':        { name: 'Charcoal',        sub: 'RustyFiles',            win: '#1B1C1F', side: '#161719', card: '#232428', card2: '#2C2E33', card3: '#36383E', border: '#34363D', bsoft: '#26282D', accent: '#F0A64A', hi: '#F7C07A', fg: '#261604', text: '#E8E6E3', text2: '#D2CFC9', muted: '#B0ADA8', dim: '#7D7B77' },
@@ -2855,16 +2858,18 @@ function applyStudioTheme(src) {
       }
     : (STUDIO_THEMES[src.theme] || STUDIO_THEMES['graphite']);
   const opaque = src.surface_mode === 'opaque';
-  const raw = Math.max(0.35, Math.min(1, Number(src.surface_opacity || 78) / 100));
+  const raw = Math.max(0.32, Math.min(1, Number(src.surface_opacity || 72) / 100));
   const aWin = opaque ? 1 : raw;
-  const aSide = opaque ? 1 : Math.min(0.95, raw + 0.06);
-  const aCard = opaque ? 1 : Math.min(0.96, raw + 0.09);
+  const aSide = opaque ? 1 : Math.min(0.42, raw * 0.36);
+  const aCard = opaque ? 1 : Math.min(0.62, raw * 0.52 + 0.08);
+  const aCard2 = opaque ? 1 : Math.min(0.72, raw * 0.60 + 0.12);
+  const aCard3 = opaque ? 1 : Math.min(0.80, raw * 0.66 + 0.14);
   const r = document.documentElement.style;
   r.setProperty('--bg', stHexAlpha(t.win, aWin));
   r.setProperty('--sidebar', stHexAlpha(t.side, aSide));
   r.setProperty('--surface', stHexAlpha(t.card, aCard));
-  r.setProperty('--surface-2', stHexAlpha(t.card2, aCard));
-  r.setProperty('--surface-3', stHexAlpha(t.card3, aCard));
+  r.setProperty('--surface-2', stHexAlpha(t.card2, aCard2));
+  r.setProperty('--surface-3', stHexAlpha(t.card3, aCard3));
   r.setProperty('--border', stHexAlpha(t.border, opaque ? 0.95 : 0.72));
   r.setProperty('--border-soft', stHexAlpha(t.bsoft, opaque ? 0.85 : 0.55));
   r.setProperty('--text', t.text);
@@ -3088,7 +3093,8 @@ function getQuickCommands() {
     { kind: 'cmd', title: appState?.queue_mode ? 'Turn Off Paste Queue Mode' : 'Turn On Paste Queue Mode', sub: 'Sequential FIFO copy-to-paste mode', badge: 'Queue', run: () => toggleQueueMode() },
     { kind: 'cmd', title: 'Paste Next Queued Item', sub: 'Send next item in Paste Queue', badge: 'Ctrl+Shift+Q', run: () => pasteNextQueue() },
     { kind: 'cmd', title: 'Switch to Quick Picker', sub: 'Open 360×460 compact Win+V launcher', badge: 'Picker', run: () => switchToPicker() },
-    { kind: 'cmd', title: 'Theme: Graphite (RustyFiles Default)', sub: 'Switch to Graphite + Mica Alt (#7CC4B8)', badge: 'Theme', run: () => setCfgTheme('graphite') },
+    { kind: 'cmd', title: 'Theme: T3 Mossrock (Active T3 Code)', sub: 'Emerald Mossrock palette + Acrylic glass', badge: 'Theme', run: () => setCfgTheme('t3-mossrock') },
+    { kind: 'cmd', title: 'Theme: Graphite (RustyFiles Default)', sub: 'Switch to Graphite (#7CC4B8 teal)', badge: 'Theme', run: () => setCfgTheme('graphite') },
     { kind: 'cmd', title: 'Theme: T3 Glass (T3 Code)', sub: 'Switch to Smoked Blue Glass', badge: 'Theme', run: () => setCfgTheme('t3-glass') },
     { kind: 'cmd', title: 'Theme: Obsidian Orange (Rusty Clips)', sub: 'Switch to Obsidian + Molten Orange', badge: 'Theme', run: () => setCfgTheme('obsidian-orange') },
     { kind: 'cmd', title: 'Theme: Custom (Editable Anytime)', sub: 'Activate & customize palette in Settings', badge: 'Theme', run: () => { setView('settings'); setCfgTheme('custom'); } },

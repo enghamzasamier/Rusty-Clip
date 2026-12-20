@@ -8,12 +8,13 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: rgba(32, 34, 38, 0.78);
-    --head-bg: rgba(24, 26, 30, 0.84);
-    --panel-left: rgba(26, 28, 31, 0.82);
-    --panel-right: rgba(22, 24, 28, 0.80);
-    --surface: rgba(42, 44, 49, 0.86);
-    --card-hover: rgba(53, 55, 59, 0.88);
+    --bg: rgba(32, 34, 38, 0.72);
+    --head-bg: rgba(24, 26, 30, 0.28);
+    --panel-left: transparent;
+    --panel-right: rgba(24, 26, 30, 0.14);
+    --surface: rgba(42, 44, 49, 0.56);
+    --code-bg: rgba(10, 11, 15, 0.42);
+    --card-hover: rgba(53, 55, 59, 0.68);
     --border: rgba(255, 255, 255, 0.14);
     --border-soft: rgba(255, 255, 255, 0.08);
     --text: #E6E8EB;
@@ -65,6 +66,8 @@
     height: 100%; display: flex; flex-direction: column;
     border-radius: 14px; overflow: hidden;
     border: 1px solid var(--border);
+    backdrop-filter: blur(14px) saturate(1.18);
+    -webkit-backdrop-filter: blur(14px) saturate(1.18);
     background:
       radial-gradient(ellipse 360px 90px at 14% 0%, var(--accent-soft), transparent 72%),
       var(--bg);
@@ -283,7 +286,7 @@
   .pv-code {
     padding: 9px 10px; max-height: 195px; overflow: auto;
     font-family: var(--font-mono); font-size: 10.8px; line-height: 1.5;
-    background: #0a0b0f; color: #d6dae6;
+    background: var(--code-bg); color: #d6dae6;
   }
   .code-line { display: flex; gap: 10px; white-space: pre; }
   .code-ln { min-width: 16px; text-align: right; color: var(--dim); user-select: none; }
@@ -329,7 +332,8 @@
   .theme-pop.open { display: flex; }
   .tp-title { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--text); }
   .tp-lbl { font-size: 9.8px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim); margin-bottom: 4px; }
-  .tp-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .tp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .tp-grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
   .tp-chip {
     padding: 4px 5px; border-radius: 6px; border: 1px solid var(--border);
     background: var(--surface); color: var(--text-2); font-size: 10px; font-weight: 600;
@@ -611,9 +615,9 @@
     <div class="tp-row" style="margin-top:6px">
       <input class="tp-slider" id="tpOpacityRange" type="range" min="35" max="100" value="78" oninput="previewOpacitySlider(this.value)" onchange="commitOpacitySlider(this.value)" />
     </div>
-    <div class="tp-grid" style="margin-top:5px">
-      <button class="tp-chip" id="tpMatMicaAlt" type="button" onclick="setBackdropMat('mica_alt')">Mica Alt</button>
+    <div class="tp-grid4" style="margin-top:5px">
       <button class="tp-chip" id="tpMatAcrylic" type="button" onclick="setBackdropMat('acrylic')">Acrylic</button>
+      <button class="tp-chip" id="tpMatMicaAlt" type="button" onclick="setBackdropMat('mica_alt')">Mica Alt</button>
       <button class="tp-chip" id="tpMatMica" type="button" onclick="setBackdropMat('mica')">Mica</button>
       <button class="tp-chip" id="tpMatSolid" type="button" onclick="setBackdropMat('solid')">Solid</button>
     </div>
@@ -670,8 +674,9 @@ let cmdEntries = [];
 const detailCache = new Map();
 
 const THEME_DEFS = {
-  'graphite':        { name: 'Graphite',   sub: 'RustyFiles', win: '#202226', panel: '#1A1C1F', card: '#2A2C31', accent: '#7CC4B8', hi: '#9CD8CE', fg: '#0B2621', text: '#E6E8EB', muted: '#ADB2B8', dim: '#80858C' },
+  't3-mossrock':     { name: 'T3 Mossrock',sub: 'T3 Code',    win: '#090A09', panel: '#0C0E0C', card: '#121513', accent: '#249C5C', hi: '#4ADE80', fg: '#FFFFFF', text: '#F3F5F3', muted: '#95A099', dim: '#647068' },
   't3-glass':        { name: 'T3 Glass',   sub: 'T3 Code',    win: '#101218', panel: '#0B0D12', card: '#191C24', accent: '#5EA1FF', hi: '#8DBDFF', fg: '#07162E', text: '#F4F6FA', muted: '#B4BCD0', dim: '#7D859B' },
+  'graphite':        { name: 'Graphite',   sub: 'RustyFiles', win: '#202226', panel: '#1A1C1F', card: '#2A2C31', accent: '#7CC4B8', hi: '#9CD8CE', fg: '#0B2621', text: '#E6E8EB', muted: '#ADB2B8', dim: '#80858C' },
   'obsidian-orange': { name: 'Obsidian',   sub: 'Molten',     win: '#09090B', panel: '#0E0F14', card: '#16171F', accent: '#FF6B22', hi: '#FF944D', fg: '#FFFFFF', text: '#F5F5F7', muted: '#9292A4', dim: '#626678' },
   'carbon':          { name: 'Carbon',     sub: 'RustyFiles', win: '#1C1C1C', panel: '#171717', card: '#252525', accent: '#A3D96B', hi: '#BCE68E', fg: '#162409', text: '#E8E8E8', muted: '#AEAEAE', dim: '#7C7C7C' },
   'charcoal':        { name: 'Charcoal',   sub: 'RustyFiles', win: '#1B1C1F', panel: '#161719', card: '#232428', accent: '#F0A64A', hi: '#F7C07A', fg: '#261604', text: '#E8E6E3', muted: '#B0ADA8', dim: '#7D7B77' },
@@ -748,17 +753,25 @@ function applyThemeFromState(s) {
       }
     : (THEME_DEFS[s.theme] || THEME_DEFS['graphite']);
   const opaque = s.surface_mode === 'opaque';
-  const raw = Math.max(0.35, Math.min(1, Number(s.surface_opacity || 78) / 100));
-  const aWin = opaque ? 1 : raw;
-  const aPanel = opaque ? 1 : Math.min(0.95, raw + 0.06);
-  const aCard = opaque ? 1 : Math.min(0.97, raw + 0.10);
+  const raw = Math.max(0.32, Math.min(1, Number(s.surface_opacity || 72) / 100));
   const st = document.documentElement.style;
-  st.setProperty('--bg', hexAlpha(preset.win, aWin));
-  st.setProperty('--head-bg', hexAlpha(preset.panel, Math.min(1, aPanel + 0.04)));
-  st.setProperty('--panel-left', hexAlpha(preset.panel, aPanel));
-  st.setProperty('--panel-right', hexAlpha(preset.win, aPanel));
-  st.setProperty('--surface', hexAlpha(preset.card, aCard));
-  st.setProperty('--card-hover', hexAlpha(shadeHex(preset.card, 0.06), aCard));
+  if (opaque) {
+    st.setProperty('--bg', hexAlpha(preset.win, 1));
+    st.setProperty('--head-bg', hexAlpha(preset.panel, 1));
+    st.setProperty('--panel-left', hexAlpha(preset.panel, 1));
+    st.setProperty('--panel-right', hexAlpha(preset.win, 1));
+    st.setProperty('--surface', hexAlpha(preset.card, 1));
+    st.setProperty('--code-bg', '#0a0b0f');
+    st.setProperty('--card-hover', hexAlpha(shadeHex(preset.card, 0.06), 1));
+  } else {
+    st.setProperty('--bg', hexAlpha(preset.win, raw));
+    st.setProperty('--head-bg', hexAlpha(preset.panel, Math.min(0.45, raw * 0.35)));
+    st.setProperty('--panel-left', 'transparent');
+    st.setProperty('--panel-right', hexAlpha(preset.panel, 0.14));
+    st.setProperty('--surface', hexAlpha(preset.card, Math.min(0.76, raw * 0.58 + 0.12)));
+    st.setProperty('--code-bg', hexAlpha(preset.panel, Math.min(0.68, raw * 0.50 + 0.10)));
+    st.setProperty('--card-hover', hexAlpha(shadeHex(preset.card, 0.07), Math.min(0.84, raw * 0.65 + 0.15)));
+  }
   st.setProperty('--text', preset.text);
   st.setProperty('--muted', preset.muted);
   st.setProperty('--dim', preset.dim);
@@ -1573,7 +1586,8 @@ function getPopupCommands() {
   const paused = appState && appState.monitoring_paused;
   const qMode = appState && appState.queue_mode;
   return [
-    { t: 'Theme: Graphite (RustyFiles Default)', s: 'Mica Alt · #7CC4B8 teal accent', k: 'Theme', run: () => setThemePreset('graphite') },
+    { t: 'Theme: T3 Mossrock (Active T3 Code)', s: 'Emerald moss glass · #249C5C accent', k: 'Theme', run: () => setThemePreset('t3-mossrock') },
+    { t: 'Theme: Graphite (RustyFiles Default)', s: 'Mica Alt / Acrylic · #7CC4B8 teal accent', k: 'Theme', run: () => setThemePreset('graphite') },
     { t: 'Theme: T3 Glass (T3 Code)', s: 'Smoked glass · #5EA1FF accent', k: 'Theme', run: () => setThemePreset('t3-glass') },
     { t: 'Theme: Obsidian Orange (Rusty Clips)', s: 'Pitch black · #FF6B22 molten', k: 'Theme', run: () => setThemePreset('obsidian-orange') },
     { t: 'Theme: Carbon (RustyFiles)', s: '#1C1C1C · #A3D96B lime', k: 'Theme', run: () => setThemePreset('carbon') },
