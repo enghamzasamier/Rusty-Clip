@@ -3,31 +3,29 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Rusty Clips</title>
+<title>Clipboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #0c0c0f;
-    --surface: #131318;
-    --card: #16161c;
-    --card-hover: #1b1b23;
-    --card-active: #1e1815;
+    --bg: #0d0e12;
+    --surface: #14151b;
+    --card: #15161d;
+    --card-hover: #1a1b24;
     --border: rgba(255, 255, 255, 0.085);
-    --border-soft: rgba(255, 255, 255, 0.055);
-    --text: #f4f4f7;
-    --text-2: #d4d4de;
-    --muted: #8b8b9c;
-    --dim: #5e5e6c;
+    --border-soft: rgba(255, 255, 255, 0.05);
+    --text: #f3f4f6;
+    --text-2: #d1d5db;
+    --muted: #8e92a2;
+    --dim: #626678;
 
     --orange: #ff6b22;
-    --orange-hi: #ff944d;
+    --orange-hi: #ff8a4c;
     --orange-soft: rgba(255, 107, 34, 0.14);
-    --orange-border: rgba(255, 107, 34, 0.48);
+    --orange-border: rgba(255, 107, 34, 0.65);
 
-    --emerald: #22c55e;
-    --warn: #e5a344;
     --danger: #f04a4a;
+    --warn: #e5a344;
 
     --font-ui: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', 'Segoe UI', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
@@ -42,324 +40,317 @@
   }
   input, button { font-family: inherit; }
   input { user-select: text; }
-  .num, .kbd, .c-time, .c-slot, .c-meta { font-variant-numeric: tabular-nums; }
+  .num, .kbd, .c-meta, .c-code { font-variant-numeric: tabular-nums; }
 
   @keyframes shellIn {
     from { opacity: 0; transform: translateY(4px) scale(0.99); }
     to { opacity: 1; transform: translateY(0) scale(1); }
   }
+  @keyframes popIn {
+    from { opacity: 0; transform: translateY(-4px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
 
   .shell {
     height: 100%; display: flex; flex-direction: column;
-    border-radius: 12px; overflow: hidden;
+    border-radius: 14px; overflow: hidden;
     border: 1px solid rgba(255, 255, 255, 0.11);
     background:
-      radial-gradient(ellipse 300px 110px at 18% 0%, rgba(255, 107, 34, 0.14), transparent 72%),
+      radial-gradient(ellipse 320px 90px at 14% 0%, rgba(255, 107, 34, 0.08), transparent 72%),
       var(--bg);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
     animation: shellIn 0.14s cubic-bezier(.16, 1, .3, 1);
   }
 
-  /* ── Compact Windows 11-Inspired Header ── */
+  /* ── Header (Screenshot 2: Orange squircle + Clipboard + Pin | Close) ── */
   .head {
-    flex-shrink: 0; height: 36px; padding: 0 9px 0 11px;
-    display: flex; align-items: center; justify-content: space-between; gap: 6px;
-    border-bottom: 1px solid var(--border-soft);
-    background: rgba(16, 16, 21, 0.86);
+    flex-shrink: 0; height: 42px; padding: 0 10px 0 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
   }
-  .brand { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .brand-mark {
-    width: 18px; height: 18px; border-radius: 5px;
-    background: var(--orange-soft); border: 1px solid var(--orange-border);
-    color: var(--orange-hi); display: grid; place-items: center; flex-shrink: 0;
+    width: 22px; height: 22px; border-radius: 6px; flex-shrink: 0;
+    background: linear-gradient(180deg, #ff7e38 0%, #ed5411 100%);
+    color: #0d0e12; display: grid; place-items: center;
+    box-shadow: 0 2px 10px rgba(255, 107, 34, 0.30);
   }
   .brand-name {
-    font-size: 12.5px; font-weight: 700; letter-spacing: -0.02em; color: #fff;
-    white-space: nowrap;
+    font-size: 13.5px; font-weight: 700; letter-spacing: -0.02em; color: #fff;
   }
-  .state-dot-pill {
+  .status-chip {
     display: inline-flex; align-items: center; gap: 4px;
     padding: 1.5px 6px; border-radius: 99px;
-    border: 1px solid var(--border-soft); background: rgba(255, 255, 255, 0.04);
-    font-family: var(--font-mono); font-size: 8.6px; font-weight: 700;
-    letter-spacing: 0.05em; color: var(--muted);
+    font-family: var(--font-mono); font-size: 8.8px; font-weight: 700;
+    border: 1px solid var(--border); background: var(--surface); color: var(--muted);
   }
-  .state-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--emerald); }
-  .state-dot-pill.paused { color: #f6cc84; border-color: rgba(229, 163, 68, 0.35); background: rgba(229, 163, 68, 0.10); }
-  .state-dot-pill.paused .state-dot { background: var(--warn); }
-  .state-dot-pill.queue { color: #ffb98a; border-color: var(--orange-border); background: var(--orange-soft); }
-  .state-dot-pill.queue .state-dot { background: var(--orange-hi); }
+  .status-chip.paused { color: #f6cc84; border-color: rgba(229, 163, 68, 0.42); background: rgba(229, 163, 68, 0.12); }
+  .status-chip.queue { color: #ffb98a; border-color: rgba(255, 107, 34, 0.45); background: var(--orange-soft); cursor: pointer; }
 
-  .head-btns { display: flex; align-items: center; gap: 2px; }
-  .icon-btn {
-    width: 24px; height: 24px; border: 1px solid transparent; border-radius: 6px;
+  .head-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .head-btn {
+    width: 26px; height: 26px; border-radius: 6px; border: 1px solid transparent;
     background: transparent; color: var(--muted); display: grid; place-items: center;
     cursor: pointer; transition: all 0.11s;
   }
-  .icon-btn:hover { background: rgba(255, 255, 255, 0.07); border-color: var(--border); color: #fff; }
-  .icon-btn.active-warn { background: rgba(229, 163, 68, 0.14); border-color: rgba(229, 163, 68, 0.4); color: #f6cc84; }
-  .icon-btn.active-orange { background: var(--orange-soft); border-color: var(--orange-border); color: var(--orange-hi); }
-  .icon-btn.close:hover { background: rgba(240, 74, 74, 0.18); border-color: rgba(240, 74, 74, 0.42); color: #fecaca; }
+  .head-btn:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
+  .head-btn.pinned { color: var(--orange-hi); background: var(--orange-soft); border-color: rgba(255, 107, 34, 0.4); }
+  .head-sep { width: 1px; height: 14px; background: var(--border); margin: 0 2px; }
 
-  /* ── Search + Slim Filter Strip ── */
+  /* ── Search + Pills ── */
   .controls {
-    flex-shrink: 0; padding: 7px 9px 6px;
-    display: flex; flex-direction: column; gap: 5px;
-    border-bottom: 1px solid var(--border-soft);
+    flex-shrink: 0; padding: 2px 12px 8px;
+    display: flex; flex-direction: column; gap: 8px;
   }
   .search-box {
-    height: 30px; padding: 0 8px; border-radius: 8px;
+    height: 34px; padding: 0 8px 0 10px; border-radius: 8px;
     background: var(--surface); border: 1px solid var(--border);
-    display: flex; align-items: center; gap: 6px;
+    display: flex; align-items: center; gap: 8px;
     transition: border-color 0.12s, box-shadow 0.12s;
   }
   .search-box:focus-within {
-    border-color: var(--orange-border);
-    box-shadow: 0 0 0 2px rgba(255, 107, 34, 0.11);
+    border-color: rgba(255, 107, 34, 0.55);
+    box-shadow: 0 0 0 2px rgba(255, 107, 34, 0.10);
   }
-  .search-ico { color: var(--dim); flex-shrink: 0; }
+  .search-ico { color: var(--muted); flex-shrink: 0; }
   .search-box input {
     flex: 1; min-width: 0; background: transparent; border: none; outline: none;
-    color: var(--text); font-size: 11.8px; font-weight: 500;
+    color: var(--text); font-size: 12px; font-weight: 500;
   }
   .search-box input::placeholder { color: var(--dim); }
   .search-clear {
-    width: 17px; height: 17px; border-radius: 4px; border: none;
+    width: 18px; height: 18px; border-radius: 5px; border: none;
     background: rgba(255, 255, 255, 0.06); color: var(--muted);
     display: none; place-items: center; cursor: pointer; flex-shrink: 0;
   }
   .search-clear.show { display: grid; }
   .search-clear:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
-  .search-count {
-    font-family: var(--font-mono); font-size: 9.2px; font-weight: 600; color: var(--dim);
+  .ctrlf-kbd {
+    font-family: var(--font-ui); font-size: 10px; font-weight: 600;
+    color: var(--muted); background: #1d1e27; border: 1px solid var(--border);
+    padding: 2px 6px; border-radius: 5px; flex-shrink: 0; cursor: pointer;
   }
 
   .filter-strip {
-    display: flex; align-items: center; gap: 3px;
+    display: flex; align-items: center; gap: 4px;
     overflow-x: auto; scrollbar-width: none;
   }
   .filter-strip::-webkit-scrollbar { display: none; }
   .f-pill {
-    height: 20px; padding: 0 7px; border-radius: 6px;
-    border: 1px solid transparent; background: transparent;
-    color: var(--muted); font-size: 10px; font-weight: 600;
+    height: 23px; padding: 0 9px; border-radius: 6px;
+    border: 1px solid var(--border-soft); background: var(--surface);
+    color: var(--muted); font-size: 10.6px; font-weight: 600;
     cursor: pointer; white-space: nowrap; flex-shrink: 0;
     transition: all 0.11s;
   }
-  .f-pill:hover { color: var(--text); background: rgba(255, 255, 255, 0.05); }
+  .f-pill:hover { color: #fff; background: var(--card-hover); border-color: var(--border); }
   .f-pill.active {
-    background: var(--orange-soft); border-color: var(--orange-border); color: #ffb98a;
+    background: var(--orange); border-color: var(--orange); color: #fff;
+    box-shadow: 0 2px 10px rgba(255, 107, 34, 0.28);
   }
 
-  /* ── High-Density Fluent Cards ── */
+  /* ── Cards Feed ── */
   .list-wrap {
     flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden;
-    padding: 6px 8px;
-    display: flex; flex-direction: column; gap: 4.5px;
+    padding: 2px 10px 8px 12px;
+    display: flex; flex-direction: column; gap: 6px;
   }
   .list-wrap::-webkit-scrollbar { width: 4px; }
-  .list-wrap::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 99px; }
+  .list-wrap::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 99px; }
 
   .clip-card {
-    background: var(--card);
-    border: 1px solid var(--border-soft);
-    border-radius: 9px;
-    padding: 7px 9px;
-    display: flex; flex-direction: column; gap: 4px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: rgba(22, 23, 30, 0.55);
+    padding: 8px 9px;
+    display: flex; align-items: flex-start; gap: 10px;
     cursor: pointer;
-    transition: border-color 0.1s, background 0.1s;
+    transition: border-color 0.11s, background 0.11s, box-shadow 0.11s;
     position: relative;
   }
   .clip-card:hover {
     background: var(--card-hover);
-    border-color: rgba(255, 255, 255, 0.13);
+    border-color: var(--border);
   }
   .clip-card.active {
-    background: linear-gradient(180deg, rgba(255, 107, 34, 0.10), rgba(255, 107, 34, 0.03)), var(--card-hover);
+    background: linear-gradient(145deg, rgba(255, 107, 34, 0.14) 0%, rgba(255, 107, 34, 0.04) 100%), #18171c;
     border-color: var(--orange-border);
-    box-shadow: inset 2.5px 0 0 var(--orange);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
   }
 
-  .c-top {
-    display: flex; align-items: center; justify-content: space-between; gap: 6px;
-    min-height: 18px;
-  }
-  .c-top-left { display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1; }
-  .c-top-right { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
-
-  .c-slot {
-    min-width: 15px; height: 15px; padding: 0 3px; border-radius: 4px;
-    border: 1px solid var(--border); background: #0e0e12;
-    color: var(--dim); font-family: var(--font-mono); font-size: 8.8px; font-weight: 700;
-    display: inline-grid; place-items: center; flex-shrink: 0;
-  }
-  .clip-card.active .c-slot {
-    border-color: var(--orange-border); background: var(--orange-soft); color: #ffb98a;
-  }
-
-  .type-pill {
-    font-family: var(--font-mono); font-size: 8.4px; font-weight: 700;
-    letter-spacing: 0.04em; text-transform: uppercase;
-    padding: 1px 5px; border-radius: 4px;
-    border: 1px solid var(--border); background: rgba(255, 255, 255, 0.04); color: var(--text-2);
-    flex-shrink: 0;
-  }
-  .type-pill.k-url { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.34); background: rgba(56, 189, 248, 0.10); }
-  .type-pill.k-code { color: #c4b5fd; border-color: rgba(167, 139, 250, 0.34); background: rgba(167, 139, 250, 0.10); }
-  .type-pill.k-json { color: #fcd34d; border-color: rgba(245, 158, 11, 0.34); background: rgba(245, 158, 11, 0.10); }
-  .type-pill.k-color { color: #f9a8d4; border-color: rgba(244, 114, 182, 0.34); background: rgba(244, 114, 182, 0.10); }
-  .type-pill.k-image { color: #86efac; border-color: rgba(34, 197, 94, 0.34); background: rgba(34, 197, 94, 0.10); }
-  .type-pill.k-files { color: #ffba8c; border-color: rgba(255, 107, 34, 0.38); background: rgba(255, 107, 34, 0.12); }
-  .type-pill.k-pdf { color: #fca5a5; border-color: rgba(240, 74, 74, 0.40); background: rgba(240, 74, 74, 0.12); }
-  .type-pill.k-snippet { color: #6ee7b7; border-color: rgba(16, 185, 129, 0.38); background: rgba(16, 185, 129, 0.12); }
-
-  .c-src {
-    font-size: 9.5px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .c-time {
-    font-family: var(--font-mono); font-size: 9px; color: var(--dim); white-space: nowrap; margin-right: 2px;
-  }
-
-  /* Windows 11-style subtle inline card controls (Pin + More + Delete) */
-  .card-mini-btn {
-    width: 20px; height: 20px; border-radius: 5px; border: 1px solid transparent;
-    background: transparent; color: var(--dim); display: grid; place-items: center;
-    cursor: pointer; transition: all 0.1s;
-    opacity: 0.42;
-  }
-  .clip-card:hover .card-mini-btn,
-  .clip-card.active .card-mini-btn,
-  .card-mini-btn.pinned,
-  .card-mini-btn.menu-open { opacity: 1; }
-  .card-mini-btn:hover { background: rgba(255, 255, 255, 0.08); border-color: var(--border); color: #fff; }
-  .card-mini-btn.pinned { color: var(--orange-hi); }
-  .card-mini-btn.menu-open { background: var(--orange-soft); border-color: var(--orange-border); color: #ffb98a; }
-
-  /* Card Bodies */
-  .c-body { display: flex; align-items: center; gap: 8px; min-width: 0; }
-  .c-preview {
-    flex: 1; min-width: 0;
-    font-size: 11.5px; line-height: 1.38; color: var(--text);
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-    overflow: hidden; word-break: break-word;
-    unicode-bidi: plaintext;
-  }
-  .c-preview.mono {
-    font-family: var(--font-mono); font-size: 10.2px; color: var(--text-2);
-    background: rgba(0, 0, 0, 0.25); border: 1px solid var(--border-soft);
-    border-radius: 6px; padding: 4px 6px;
-  }
-
-  /* Rich File / PDF / Image / Link Visual Thumbnails */
-  .thumb-box {
-    width: 44px; height: 44px; border-radius: 7px; overflow: hidden; flex-shrink: 0;
-    border: 1px solid var(--border); background: #0e0e13;
+  /* Media Left Slot */
+  .thumb-slot {
+    width: 44px; height: 40px; border-radius: 7px; flex-shrink: 0;
+    overflow: hidden; border: 1px solid var(--border); background: #1a1b23;
     display: grid; place-items: center;
   }
-  .thumb-box.wide { width: 64px; height: 42px; }
-  .thumb-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .thumb-box.contain img { object-fit: contain; padding: 2px; background: #121218; }
-  .thumb-fallback {
+  .thumb-slot.doc {
+    background: #1d1e26; color: #d5d7e0;
+  }
+  .thumb-slot.wide { width: 48px; height: 38px; }
+  .thumb-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb-slot.contain img { object-fit: contain; background: #121319; padding: 1px; }
+  .thumb-ext {
     width: 100%; height: 100%; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: 1px;
-    color: var(--muted); font-family: var(--font-mono); font-size: 8.5px; font-weight: 700;
-    background: linear-gradient(155deg, #17171f 0%, #0e0e13 100%);
+    align-items: center; justify-content: center;
+    font-family: var(--font-mono); font-size: 9px; font-weight: 700; color: var(--text-2);
+    background: linear-gradient(160deg, #21222d 0%, #14151c 100%);
   }
-  .thumb-fallback.is-pdf { color: #fca5a5; background: linear-gradient(155deg, rgba(240, 74, 74, 0.16), #121218); }
-
-  .rich-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  .rich-title {
-    font-size: 11.6px; font-weight: 700; color: #fff;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    unicode-bidi: plaintext;
+  .thumb-ext.is-pdf {
+    color: #fca5a5;
+    background: linear-gradient(160deg, rgba(240, 74, 74, 0.22) 0%, #171419 100%);
   }
-  .rich-sub {
-    font-size: 10.2px; color: var(--muted);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    unicode-bidi: plaintext;
-  }
-  .rich-excerpt {
-    font-family: var(--font-mono); font-size: 9.6px; color: var(--text-2);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    opacity: 0.85;
-  }
-
-  /* Swatch */
-  .swatch-wrap {
-    width: 28px; height: 28px; border-radius: 7px; flex-shrink: 0;
-    border: 1px solid rgba(255, 255, 255, 0.22);
+  .swatch-slot {
+    width: 34px; height: 34px; border-radius: 7px; flex-shrink: 0; margin-top: 2px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
     background-image:
       linear-gradient(45deg, #25252d 25%, transparent 25%),
       linear-gradient(-45deg, #25252d 25%, transparent 25%),
       linear-gradient(45deg, transparent 75%, #25252d 75%),
       linear-gradient(-45deg, transparent 75%, #25252d 75%);
     background-size: 8px 8px;
-    background-position: 0 0, 0 4px, 4px -4px, -4px 0;
     overflow: hidden; position: relative;
   }
   .swatch-fill { position: absolute; inset: 0; }
 
-  /* Expandable '...' Action Bar (only open when user clicks ...) */
-  .more-drawer {
-    display: none; flex-wrap: wrap; gap: 4px;
-    padding-top: 5px; margin-top: 2px;
-    border-top: 1px solid var(--border-soft);
+  /* Card Middle Content */
+  .card-main {
+    flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2.5px;
   }
-  .more-drawer.open { display: flex; }
-  .act-chip {
-    height: 20px; padding: 0 6.5px; border-radius: 5px;
-    border: 1px solid var(--border); background: rgba(255, 255, 255, 0.04);
-    color: var(--text-2); font-size: 9.5px; font-weight: 600;
-    cursor: pointer; transition: all 0.1s; display: inline-flex; align-items: center; gap: 3px;
+  .card-title-row {
+    display: flex; align-items: center; gap: 6px; min-width: 0;
   }
-  .act-chip:hover { background: rgba(255, 255, 255, 0.10); color: #fff; border-color: rgba(255, 255, 255, 0.20); }
-  .act-chip.accent { background: var(--orange-soft); border-color: var(--orange-border); color: #ffb98a; }
-  .act-chip.danger:hover { background: rgba(240, 74, 74, 0.20); border-color: rgba(240, 74, 74, 0.45); color: #fecaca; }
-  .act-chip.done { background: rgba(34, 197, 94, 0.20); border-color: rgba(34, 197, 94, 0.5); color: #bbf7d0; }
+  .card-title {
+    font-size: 12.2px; font-weight: 700; color: #fff; line-height: 1.3;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    unicode-bidi: plaintext;
+  }
+  .ext-badge {
+    font-family: var(--font-mono); font-size: 8.6px; font-weight: 700;
+    padding: 1px 5px; border-radius: 4px; flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.08); border: 1px solid var(--border); color: var(--text-2);
+  }
+  .ext-badge.is-pdf { background: rgba(240, 74, 74, 0.16); border-color: rgba(240, 74, 74, 0.38); color: #fca5a5; }
+  .card-sub {
+    font-size: 11px; color: var(--muted); line-height: 1.32;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    unicode-bidi: plaintext;
+  }
+  .card-sub.two-line {
+    white-space: normal; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical;
+  }
+  .c-meta {
+    display: flex; align-items: center; gap: 5px; margin-top: 1px;
+    font-size: 9.8px; color: var(--dim);
+  }
+  .c-meta svg { flex-shrink: 0; opacity: 0.78; }
 
-  /* ── Empty State (Clean SVG, Zero Mascot) ── */
+  /* Inset Code Card (Screenshot 2: line numbers + syntax tint) */
+  .code-box {
+    width: 100%; border-radius: 7px; padding: 6px 8px;
+    background: #0d0e13; border: 1px solid rgba(255, 255, 255, 0.07);
+    font-family: var(--font-mono); font-size: 10.6px; line-height: 1.45;
+    overflow: hidden;
+  }
+  .code-line {
+    display: flex; align-items: baseline; gap: 9px;
+    white-space: pre; overflow: hidden; text-overflow: ellipsis;
+  }
+  .code-ln {
+    width: 12px; text-align: right; color: var(--dim); font-size: 9.5px; flex-shrink: 0;
+  }
+  .code-txt { color: #d6dae6; overflow: hidden; text-overflow: ellipsis; }
+  .tok-kw { color: #7dd3fc; }
+  .tok-fn { color: #fcd34d; }
+  .tok-str { color: #86efac; }
+
+  /* Card Right Quick Controls (Pin + More) */
+  .card-ctrls {
+    display: flex; align-items: center; gap: 2px; flex-shrink: 0; margin-left: 2px;
+  }
+  .mini-ico-btn {
+    width: 22px; height: 22px; border-radius: 5px; border: 1px solid transparent;
+    background: transparent; color: var(--muted); display: grid; place-items: center;
+    cursor: pointer; transition: all 0.1s; opacity: 0.65;
+  }
+  .clip-card:hover .mini-ico-btn,
+  .clip-card.active .mini-ico-btn,
+  .mini-ico-btn.pinned,
+  .mini-ico-btn.open { opacity: 1; }
+  .mini-ico-btn:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+  .mini-ico-btn.pinned { color: var(--orange-hi); }
+  .mini-ico-btn.open { background: rgba(255, 255, 255, 0.10); color: #fff; }
+
+  /* ── Floating '...' Context Popover (Screenshot 2) ── */
+  .ctx-menu {
+    position: fixed; z-index: 90; width: 174px;
+    background: #171820; border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px; padding: 5px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    display: none; flex-direction: column; gap: 1px;
+    animation: popIn 0.11s cubic-bezier(.16, 1, .3, 1);
+  }
+  .ctx-menu.open { display: flex; }
+  .ctx-item {
+    width: 100%; height: 28px; padding: 0 9px; border-radius: 6px; border: none;
+    background: transparent; color: var(--text-2);
+    font-size: 11.4px; font-weight: 500; text-align: left;
+    display: flex; align-items: center; gap: 8px; cursor: pointer;
+    transition: background 0.1s, color 0.1s;
+  }
+  .ctx-item:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+  .ctx-item.danger { color: #f87171; }
+  .ctx-item.danger:hover { background: rgba(240, 74, 74, 0.16); color: #fecaca; }
+  .ctx-item svg { flex-shrink: 0; opacity: 0.85; }
+  .ctx-sep { height: 1px; background: var(--border-soft); margin: 3px 6px; }
+
+  /* ── Empty State ── */
   .empty-state {
-    flex: 1; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; text-align: center;
-    padding: 26px 18px; gap: 8px;
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 28px 18px; gap: 8px;
   }
   .empty-ico {
     width: 38px; height: 38px; border-radius: 10px;
-    border: 1px solid var(--border); background: var(--surface);
-    color: var(--muted); display: grid; place-items: center;
+    background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+    display: grid; place-items: center;
   }
   .empty-title { font-size: 12.5px; font-weight: 700; color: #fff; }
-  .empty-sub { font-size: 10.6px; color: var(--muted); line-height: 1.4; max-width: 245px; }
+  .empty-sub { font-size: 10.8px; color: var(--muted); max-width: 250px; line-height: 1.4; }
 
-  /* ── Slim Footer ── */
+  /* ── Bottom Shortcut Bar (Screenshot 2: [1] Select | [↵] Paste | Alt+P Pin | Delete | •••) ── */
   .foot {
-    flex-shrink: 0; height: 32px; padding: 0 9px;
+    flex-shrink: 0; height: 38px; padding: 0 11px;
     border-top: 1px solid var(--border-soft);
-    background: rgba(14, 14, 19, 0.90);
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: #101116;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
   }
-  .foot-hint {
-    font-size: 9.4px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  .foot-hints {
+    display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden;
   }
-  .kbd {
-    font-family: var(--font-mono); font-size: 8.6px; font-weight: 700;
-    padding: 1px 4px; border-radius: 4px;
-    border: 1px solid var(--border); background: rgba(255, 255, 255, 0.04); color: var(--text-2);
+  .fh-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: transparent; border: none; color: var(--muted);
+    font-size: 10.6px; font-weight: 500; cursor: pointer; white-space: nowrap;
+    padding: 3px 4px; border-radius: 5px; transition: all 0.1s;
   }
-  .foot-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
-  .f-btn {
-    height: 22px; padding: 0 8px; border-radius: 6px;
-    border: 1px solid var(--border); background: var(--surface);
-    color: var(--text-2); font-size: 10px; font-weight: 600;
-    cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
-    transition: all 0.11s;
+  .fh-btn:hover { background: rgba(255, 255, 255, 0.06); color: #fff; }
+  .fh-sep { width: 1px; height: 12px; background: var(--border); flex-shrink: 0; }
+  .slot-kbd {
+    min-width: 17px; height: 17px; padding: 0 4px; border-radius: 4px;
+    background: var(--orange); color: #fff;
+    font-family: var(--font-mono); font-size: 9.6px; font-weight: 700;
+    display: inline-grid; place-items: center;
   }
-  .f-btn:hover { background: var(--card-hover); color: #fff; border-color: rgba(255, 255, 255, 0.2); }
-  .f-btn.primary {
-    border-color: rgba(255, 160, 96, 0.42);
-    background: linear-gradient(180deg, #ff8538 0%, #ed5411 100%);
-    color: #fff;
+  .kbd-pill {
+    font-family: var(--font-mono); font-size: 9.4px; font-weight: 600;
+    padding: 1.5px 5px; border-radius: 4px;
+    background: #1b1c24; border: 1px solid var(--border); color: var(--text-2);
   }
+  .foot-more {
+    width: 24px; height: 24px; border-radius: 6px; border: 1px solid transparent;
+    background: transparent; color: var(--muted); display: grid; place-items: center;
+    cursor: pointer; flex-shrink: 0;
+  }
+  .foot-more:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
   .hidden { display: none !important; }
 </style>
 </head>
@@ -368,37 +359,32 @@
   <header class="head">
     <div class="brand">
       <div class="brand-mark" aria-hidden="true">
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
       </div>
       <span class="brand-name">Clipboard</span>
-      <span class="state-dot-pill" id="statusWrap"><span class="state-dot"></span><span id="statusTxt">LIVE</span></span>
+      <span class="status-chip paused hidden" id="pausedChip">PAUSED</span>
+      <span class="status-chip queue hidden" id="queueChip" title="Click to paste next in queue (Ctrl+Shift+Q)" onclick="pasteNextQueue()">QUEUE 0</span>
     </div>
 
-    <div class="head-btns">
-      <button class="icon-btn" id="btnPause" type="button" title="Pause / Resume monitoring" onclick="togglePause()">
-        <svg id="icoPause" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
-        <svg id="icoPlay" class="hidden" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
+    <div class="head-right">
+      <button class="head-btn" id="btnPinWin" type="button" title="Keep picker open (Pin window)" onclick="togglePinWindow()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
       </button>
-      <button class="icon-btn" id="btnQueue" type="button" title="Toggle Paste Queue (Ctrl+Shift+Q)" onclick="toggleQueueMode()">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1.2" fill="currentColor"/><circle cx="3.5" cy="12" r="1.2" fill="currentColor"/><circle cx="3.5" cy="18" r="1.2" fill="currentColor"/></svg>
-      </button>
-      <button class="icon-btn" type="button" title="Open Studio" onclick="openStudio()">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
-      </button>
-      <button class="icon-btn close" type="button" title="Close (Esc)" onclick="hidePopup()">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      <div class="head-sep"></div>
+      <button class="head-btn" type="button" title="Close (Esc)" onclick="hidePopup()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>
   </header>
 
   <section class="controls">
     <div class="search-box">
-      <svg class="search-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input id="searchInput" type="text" dir="auto" placeholder="Search clips, links, files, PDFs..." autocomplete="off" spellcheck="false" oninput="onSearchInput()" />
+      <svg class="search-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="searchInput" type="text" dir="auto" placeholder="Search clipboard history..." autocomplete="off" spellcheck="false" oninput="onSearchInput()" />
       <button class="search-clear" id="btnClearSearch" type="button" title="Clear" onclick="clearSearch()">
         <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
-      <span class="search-count num" id="countBadge">0</span>
+      <span class="ctrlf-kbd" onclick="focusSearch(true)">Ctrl+F</span>
     </div>
 
     <div class="filter-strip" id="filterStrip">
@@ -416,30 +402,48 @@
   <main class="list-wrap" id="listWrap"></main>
 
   <footer class="foot">
-    <div class="foot-hint" id="footHint">
-      <span class="kbd">↵</span> Paste · <span class="kbd">⇧↵</span> Plain · <span class="kbd">⌃1-9</span>
-    </div>
-    <div class="foot-actions">
-      <button class="f-btn primary hidden" id="btnPasteNext" type="button" onclick="pasteNextQueue()">
-        <span id="pasteNextLbl">Paste Next</span>
+    <div class="foot-hints">
+      <button class="fh-btn" type="button" onclick="pasteActive(false)">
+        <span class="slot-kbd" id="activeSlotBadge">1</span>
+        <span>Select</span>
       </button>
-      <button class="f-btn" type="button" onclick="openStudio()">Studio</button>
+      <span class="fh-sep"></span>
+      <button class="fh-btn" type="button" onclick="pasteActive(false)">
+        <span class="kbd-pill">↵</span>
+        <span id="pasteTargetLbl">Paste</span>
+      </button>
+      <span class="fh-sep"></span>
+      <button class="fh-btn" type="button" onclick="pinActive()">
+        <span class="kbd-pill">Alt+P</span>
+        <span>Pin</span>
+      </button>
+      <span class="fh-sep"></span>
+      <button class="fh-btn" type="button" onclick="deleteActive()">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+        <span>Delete</span>
+      </button>
     </div>
+    <button class="foot-more" id="btnGlobalMore" type="button" title="Studio, Queue &amp; Pause options" onclick="openGlobalMenu(event)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+    </button>
   </footer>
 </div>
+
+<div class="ctx-menu" id="ctxMenu" onclick="event.stopPropagation()"></div>
 
 <script>
 let curFilter = 'all';
 let curItems = [];
 let activeIdx = 0;
-let moreOpenId = null;
 let appState = null;
 let lastOpenSeq = null;
 let lastLatestSeq = null;
 let searchDebounce = null;
+let ctxTargetId = null;
 
 const listWrap = document.getElementById('listWrap');
 const searchInput = document.getElementById('searchInput');
+const ctxMenu = document.getElementById('ctxMenu');
 
 async function api(path, method = 'GET', body = null) {
   const opts = { method, headers: {} };
@@ -459,13 +463,13 @@ function fmtRelTime(iso) {
   const ts = Date.parse(iso);
   if (!isFinite(ts)) return '';
   const sec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
-  if (sec < 10) return 'now';
-  if (sec < 60) return `${sec}s`;
+  if (sec < 10) return 'just now';
+  if (sec < 60) return `${sec}s ago`;
   const min = Math.floor(sec / 60);
-  if (min < 60) return `${min}m`;
+  if (min < 60) return `${min}m ago`;
   const hr = Math.floor(min / 60);
-  if (hr < 24) return `${hr}h`;
-  return `${Math.floor(hr / 24)}d`;
+  if (hr < 24) return `${hr}h ago`;
+  return `${Math.floor(hr / 24)}d ago`;
 }
 
 function fmtBytes(n) {
@@ -475,9 +479,23 @@ function fmtBytes(n) {
   return `${(b / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function shortApp(name) {
-  if (!name) return '';
-  return String(name).replace(/\.exe$/i, '');
+function hexToRgbLabel(hex) {
+  if (!hex) return '';
+  let h = String(hex).trim().replace(/^#/, '');
+  if (h.length === 3) h = h.split('').map(c => c + c).join('');
+  if (h.length < 6) return '';
+  const r = parseInt(h.slice(0, 2), 16);
+  const g = parseInt(h.slice(2, 4), 16);
+  const b = parseInt(h.slice(4, 6), 16);
+  if (isNaN(r) || isNaN(g) || isNaN(b)) return '';
+  return `RGB(${r}, ${g}, ${b})`;
+}
+
+function highlightCodeLine(line) {
+  let out = esc(line);
+  out = out.replace(/(&quot;[^&]*?&quot;|&#39;[^&]*?&#39;)/g, '<span class="tok-str">$1</span>');
+  out = out.replace(/\b(function|const|let|var|return|async|await|fn|pub|struct|enum|impl|import|export|from|def|class|if|else|for|while|match)\b/g, '<span class="tok-kw">$1</span>');
+  return out;
 }
 
 function focusSearch(selectText = false) {
@@ -495,7 +513,7 @@ function focusSearch(selectText = false) {
 
 window.onPickerOpened = function () {
   activeIdx = 0;
-  moreOpenId = null;
+  closeCtxMenu();
   focusSearch(true);
   listWrap.scrollTop = 0;
   refreshAll(true);
@@ -509,27 +527,22 @@ window.addEventListener('focus', () => {
   }).catch(() => {});
 });
 
+document.addEventListener('click', () => closeCtxMenu());
+
 function updateHeaderUi(s) {
   if (!s) return;
   const paused = !!s.monitoring_paused;
   const qMode = !!s.queue_mode;
   const qLen = Number(s.queue_len || 0);
 
-  const wrap = document.getElementById('statusWrap');
-  const txt = document.getElementById('statusTxt');
-  wrap.className = 'state-dot-pill ' + (paused ? 'paused' : (qMode || qLen > 0) ? 'queue' : '');
-  txt.textContent = paused ? 'PAUSED' : (qMode || qLen > 0) ? `Q:${qLen}` : 'LIVE';
+  document.getElementById('pausedChip').classList.toggle('hidden', !paused);
+  const qChip = document.getElementById('queueChip');
+  qChip.classList.toggle('hidden', !(qMode || qLen > 0));
+  qChip.textContent = qLen > 0 ? `QUEUE ${qLen}` : 'QUEUE ON';
 
-  const btnPause = document.getElementById('btnPause');
-  btnPause.classList.toggle('active-warn', paused);
-  document.getElementById('icoPause').classList.toggle('hidden', paused);
-  document.getElementById('icoPlay').classList.toggle('hidden', !paused);
-
-  document.getElementById('btnQueue').classList.toggle('active-orange', qMode);
-
-  const btnNext = document.getElementById('btnPasteNext');
-  btnNext.classList.toggle('hidden', qLen <= 0);
-  document.getElementById('pasteNextLbl').textContent = `Paste Next (${qLen})`;
+  document.getElementById('btnPinWin').classList.toggle('pinned', !!s.popup_pinned);
+  const pasteLbl = document.getElementById('pasteTargetLbl');
+  pasteLbl.textContent = s.target_app ? `Paste to ${s.target_app}` : 'Paste';
 }
 
 async function refreshStateOnly() {
@@ -544,7 +557,7 @@ async function refreshStateOnly() {
 
   if (openSeqChanged) {
     activeIdx = 0;
-    moreOpenId = null;
+    closeCtxMenu();
     await fetchList();
     listWrap.scrollTop = 0;
     return true;
@@ -568,22 +581,15 @@ async function refreshAll(forceList = false) {
 
 function getKindMeta(item) {
   const k = String(item.kind || 'text').toLowerCase();
-  if (k === 'image' || item.has_image) return { label: 'IMG', cls: 'k-image', kind: 'image' };
+  if (k === 'image' || item.has_image) return { kind: 'image', label: 'IMG' };
   if (k === 'files' || Number(item.file_count || 0) > 0) {
-    const ext = (item.file_ext || '').toUpperCase();
-    if (ext === 'PDF') return { label: 'PDF', cls: 'k-pdf', kind: 'files' };
-    return { label: ext || 'FILE', cls: 'k-files', kind: 'files' };
+    return { kind: 'files', label: (item.file_ext || 'FILE').toUpperCase() };
   }
-  if (k === 'color' || item.color_hex) return { label: 'COLOR', cls: 'k-color', kind: 'color' };
-  if (k === 'json') return { label: 'JSON', cls: 'k-json', kind: 'json' };
-  if (k === 'url' || item.domain) return { label: 'URL', cls: 'k-url', kind: 'url' };
-  if (k === 'code') return { label: 'CODE', cls: 'k-code', kind: 'code' };
-  return { label: k.toUpperCase(), cls: '', kind: k };
-}
-
-function isTextTransformable(item) {
-  const meta = getKindMeta(item);
-  return meta.kind !== 'image' && meta.kind !== 'files';
+  if (k === 'color' || item.color_hex) return { kind: 'color', label: 'COLOR' };
+  if (k === 'json') return { kind: 'json', label: 'JSON' };
+  if (k === 'url' || item.domain) return { kind: 'url', label: 'URL' };
+  if (k === 'code') return { kind: 'code', label: 'CODE' };
+  return { kind: k, label: k.toUpperCase() };
 }
 
 async function fetchList() {
@@ -593,17 +599,15 @@ async function fetchList() {
     if (curFilter === 'snippets') {
       const r = await api('/api/snippets?q=' + encodeURIComponent(q));
       curItems = (r.snippets || []).map(sn => ({ ...sn, _isSnippet: true }));
-      document.getElementById('countBadge').textContent = String(curItems.length);
     } else {
       const params = new URLSearchParams({ q, filter: curFilter, limit: '100', offset: '0' });
       const r = await api('/api/clips?' + params.toString());
       curItems = r.items || [];
-      document.getElementById('countBadge').textContent = String(r.total ?? curItems.length);
     }
     if (activeIdx >= curItems.length) activeIdx = Math.max(0, curItems.length - 1);
     renderList();
   } catch (e) {
-    listWrap.innerHTML = `<div class="empty-state"><div class="empty-title">Vault offline</div><div class="empty-sub">${esc(e.message)}</div></div>`;
+    listWrap.innerHTML = `<div class="empty-state"><div class="empty-title">Vault unavailable</div><div class="empty-sub">${esc(e.message)}</div></div>`;
   }
 }
 
@@ -613,15 +617,15 @@ function renderEmptyState() {
   listWrap.innerHTML = `
     <div class="empty-state">
       <div class="empty-ico">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
       </div>
-      <div class="empty-title">${curFilter === 'snippets' ? (q ? 'No matching snippets' : 'No saved snippets') : (filtered ? 'No matching clips' : 'Your clipboard is empty')}</div>
-      <div class="empty-sub">${curFilter === 'snippets' ? 'Create reusable macro templates in Studio.' : (filtered ? 'Try another filter or clear search.' : 'Copy text, images, links, files, or PDFs to capture encrypted history.')}</div>
-      ${filtered ? `<button class="f-btn" type="button" onclick="resetFilters()">Reset filter</button>` : ''}
+      <div class="empty-title">${curFilter === 'snippets' ? 'No saved snippets' : (filtered ? 'No matching items' : 'Clipboard is empty')}</div>
+      <div class="empty-sub">${curFilter === 'snippets' ? 'Create reusable macro templates in Studio.' : (filtered ? 'Try another filter or clear your search.' : 'Copy text, links, images, files, or PDFs anywhere on Windows.')}</div>
     </div>`;
 }
 
 function renderList() {
+  document.getElementById('activeSlotBadge').textContent = String(Math.min(curItems.length ? activeIdx + 1 : 1, 9));
   if (!curItems.length) { renderEmptyState(); return; }
   listWrap.innerHTML = curItems.map((item, idx) =>
     item._isSnippet ? renderSnippetCard(item, idx) : renderClipCard(item, idx)
@@ -631,125 +635,237 @@ function renderList() {
 
 function renderSnippetCard(sn, idx) {
   const active = idx === activeIdx;
-  const slotHtml = idx < 9 ? `<span class="c-slot">${idx + 1}</span>` : '';
   return `
     <article class="clip-card ${active ? 'active' : ''}" data-idx="${idx}" onclick="onCardClick(${idx})">
-      <div class="c-top">
-        <div class="c-top-left">
-          ${slotHtml}
-          <span class="type-pill k-snippet">SNIPPET</span>
-          <span class="rich-title" style="font-size:11.2px" dir="auto">${esc(sn.title || 'Snippet')}</span>
-        </div>
-        <div class="c-top-right">
-          ${sn.shortcut ? `<span class="kbd">${esc(sn.shortcut)}</span>` : ''}
-        </div>
+      <div class="thumb-slot doc">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
       </div>
-      <div class="c-body"><div class="c-preview mono" dir="auto">${esc(sn.body || '')}</div></div>
+      <div class="card-main">
+        <div class="card-title-row">
+          <span class="card-title" dir="auto">${esc(sn.title || 'Snippet')}</span>
+          ${sn.shortcut ? `<span class="ext-badge">${esc(sn.shortcut)}</span>` : ''}
+        </div>
+        <div class="card-sub" dir="auto">${esc(sn.body || '')}</div>
+        <div class="c-meta"><span>${Number(sn.use_count || 0)} uses</span></div>
+      </div>
     </article>`;
+}
+
+function clockMetaHtml(timeTxt, extraTxt) {
+  const txt = [timeTxt, extraTxt].filter(Boolean).join(' · ');
+  return `<div class="c-meta"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>${esc(txt)}</span></div>`;
 }
 
 function renderClipCard(item, idx) {
   const active = idx === activeIdx;
   const meta = getKindMeta(item);
-  const slotHtml = idx < 9 ? `<span class="c-slot">${idx + 1}</span>` : '';
-  const appName = shortApp(item.source_app);
   const relTime = fmtRelTime(item.updated_at || item.created_at);
   const thumbVer = encodeURIComponent(item.updated_at || item.id);
+  const isMenuOpen = ctxTargetId === item.id;
 
-  let bodyHtml = '';
+  let leftHtml = '';
+  let mainHtml = '';
+
   if (meta.kind === 'image') {
-    const dims = (item.image_width && item.image_height) ? `${item.image_width}×${item.image_height}` : 'Image';
-    bodyHtml = `
-      <div class="thumb-box wide"><img src="/api/clips/${item.id}/thumb?v=${thumbVer}" loading="lazy" alt="Image" /></div>
-      <div class="rich-col">
-        <div class="rich-title">${esc(dims)}</div>
-        <div class="rich-sub">${fmtBytes(item.byte_size)}${item.source_title ? ' · ' + esc(item.source_title) : ''}</div>
-      </div>`;
+    const dims = (item.image_width && item.image_height) ? `${item.image_width}×${item.image_height}` : 'PNG Image';
+    leftHtml = `<div class="thumb-slot wide"><img src="/api/clips/${item.id}/thumb?v=${thumbVer}" loading="lazy" alt="Image" /></div>`;
+    mainHtml = `
+      <div class="card-title-row"><span class="card-title">${esc(dims)} · ${fmtBytes(item.byte_size)}</span></div>
+      ${clockMetaHtml(relTime, item.source_title || item.source_app)}`;
   } else if (meta.kind === 'files') {
     const ext = (item.file_ext || 'FILE').toUpperCase();
     const isPdf = ext === 'PDF';
-    const thumbHtml = item.has_thumbnail
-      ? `<div class="thumb-box contain"><img src="/api/clips/${item.id}/thumb?v=${thumbVer}" loading="lazy" alt="${esc(ext)}" /></div>`
-      : `<div class="thumb-box"><div class="thumb-fallback ${isPdf ? 'is-pdf' : ''}">${esc(ext.slice(0, 4))}</div></div>`;
+    leftHtml = item.has_thumbnail
+      ? `<div class="thumb-slot contain"><img src="/api/clips/${item.id}/thumb?v=${thumbVer}" loading="lazy" alt="${esc(ext)}" /></div>`
+      : `<div class="thumb-slot"><div class="thumb-ext ${isPdf ? 'is-pdf' : ''}">${esc(ext.slice(0, 4))}</div></div>`;
 
     const primaryName = (item.preview || '').replace(/^\d+\s+files?:\s*/i, '') || `${item.file_count || 1} file(s)`;
-    const parts = [];
-    if (ext) parts.push(ext);
-    if (item.pdf_pages) parts.push(`${item.pdf_pages} ${item.pdf_pages === 1 ? 'page' : 'pages'}`);
-    if (item.file_bytes) parts.push(fmtBytes(item.file_bytes));
-    if (Number(item.file_count || 0) > 1) parts.push(`${item.file_count} items`);
+    const subParts = [];
+    if (item.pdf_pages) subParts.push(`${item.pdf_pages} ${item.pdf_pages === 1 ? 'page' : 'pages'}`);
+    if (item.file_bytes) subParts.push(fmtBytes(item.file_bytes));
+    if (Number(item.file_count || 0) > 1) subParts.push(`${item.file_count} items`);
+    const subLine = subParts.join(' · ') || item.file_excerpt || 'Local file';
 
-    bodyHtml = `
-      ${thumbHtml}
-      <div class="rich-col">
-        <div class="rich-title" dir="auto">${esc(primaryName)}</div>
-        <div class="rich-sub">${esc(parts.join(' · ') || 'Local file')}</div>
-        ${item.file_excerpt ? `<div class="rich-excerpt" dir="auto">${esc(item.file_excerpt)}</div>` : ''}
-      </div>`;
+    mainHtml = `
+      <div class="card-title-row">
+        <span class="card-title" dir="auto">${esc(primaryName)}</span>
+        <span class="ext-badge ${isPdf ? 'is-pdf' : ''}">${esc(ext)}</span>
+      </div>
+      <div class="card-sub" dir="auto">${esc(subLine)}</div>
+      ${clockMetaHtml(relTime, item.file_excerpt && subParts.length ? item.file_excerpt : '')}`;
   } else if (meta.kind === 'url') {
     const title = item.link_title || item.domain || item.preview;
-    const sub = item.link_description || item.preview || '';
-    const siteLabel = item.link_site || item.domain || 'Link';
-    const thumbHtml = item.has_thumbnail
-      ? `<div class="thumb-box"><img src="/api/clips/${item.id}/thumb?v=${thumbVer}" loading="lazy" alt="Link preview" /></div>`
-      : '';
-    bodyHtml = `
-      ${thumbHtml}
-      <div class="rich-col">
-        <div class="rich-title" dir="auto">${esc(title)}</div>
-        <div class="rich-sub" dir="auto">${esc(siteLabel)}${sub && sub !== title ? ' · ' + esc(sub) : ''}</div>
-      </div>`;
+    const hostLine = item.link_site || item.domain || '';
+    const descLine = item.link_description || (item.preview !== title ? item.preview : '');
+    leftHtml = item.has_thumbnail
+      ? `<div class="thumb-slot wide"><img src="/api/clips/${item.id}/thumb?v=${thumbVer}" loading="lazy" alt="Link" /></div>`
+      : `<div class="thumb-slot doc"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>`;
+    mainHtml = `
+      <div class="card-title-row"><span class="card-title" dir="auto">${esc(title)}</span></div>
+      ${hostLine ? `<div class="card-sub" dir="auto">${esc(hostLine)}</div>` : ''}
+      ${descLine ? `<div class="card-sub" dir="auto" style="color:var(--dim)">${esc(descLine)}</div>` : ''}
+      ${clockMetaHtml(relTime, fmtBytes(item.byte_size))}`;
   } else if (meta.kind === 'color' && item.color_hex) {
-    bodyHtml = `
-      <div class="swatch-wrap"><div class="swatch-fill" style="background:${esc(item.color_hex)}"></div></div>
-      <div class="rich-col">
-        <div class="rich-title" style="font-family:var(--font-mono)">${esc(item.color_hex.toUpperCase())}</div>
-        <div class="rich-sub" dir="auto">${esc(item.preview || '')}</div>
-      </div>`;
+    const hexUp = item.color_hex.toUpperCase();
+    const rgbTxt = hexToRgbLabel(hexUp) || item.preview || '';
+    leftHtml = `<div class="swatch-slot"><div class="swatch-fill" style="background:${esc(hexUp)}"></div></div>`;
+    mainHtml = `
+      <div class="card-title-row"><span class="card-title" style="font-family:var(--font-mono)">${esc(hexUp)}</span></div>
+      <div class="card-sub" style="font-family:var(--font-mono);font-size:10.4px">${esc(rgbTxt)}</div>
+      ${clockMetaHtml(relTime, '')}`;
   } else if (meta.kind === 'code' || meta.kind === 'json') {
-    bodyHtml = `<div class="c-preview mono" dir="auto">${esc(item.preview || '')}</div>`;
+    const lines = String(item.preview || '').split(/\r?\n/).slice(0, 2);
+    const codeHtml = lines.map((ln, i) =>
+      `<div class="code-line"><span class="code-ln">${i + 1}</span><span class="code-txt" dir="auto">${highlightCodeLine(ln)}</span></div>`
+    ).join('');
+    mainHtml = `
+      <div class="code-box">${codeHtml}</div>
+      ${clockMetaHtml(relTime, fmtBytes(item.byte_size))}`;
   } else {
-    bodyHtml = `<div class="c-preview" dir="auto">${esc(item.preview || '')}</div>`;
+    const raw = String(item.preview || '');
+    const splitIdx = raw.indexOf('\n');
+    const titleLine = splitIdx > 0 ? raw.slice(0, splitIdx) : raw;
+    const subLine = splitIdx > 0 ? raw.slice(splitIdx + 1).trim() : '';
+    leftHtml = `<div class="thumb-slot doc"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg></div>`;
+    mainHtml = `
+      <div class="card-title-row"><span class="card-title" dir="auto">${esc(titleLine)}</span></div>
+      ${subLine ? `<div class="card-sub" dir="auto">${esc(subLine)}</div>` : ''}
+      ${clockMetaHtml(relTime, fmtBytes(item.byte_size))}`;
   }
-
-  const isMoreOpen = moreOpenId === item.id;
-  let moreBtns = `<button class="act-chip" type="button" onclick="pasteClip(${item.id}, true)">Plain</button>`;
-  moreBtns += `<button class="act-chip" type="button" onclick="enqueueItem(${item.id}, this)">+Queue</button>`;
-  if (meta.kind === 'url') {
-    moreBtns += `<button class="act-chip accent" type="button" onclick="quickTransform(${item.id}, 'strip_utm', event, this)">Strip UTM</button>`;
-  } else if (meta.kind === 'json') {
-    moreBtns += `<button class="act-chip accent" type="button" onclick="quickTransform(${item.id}, 'pretty_json', event, this)">Pretty</button>`;
-    moreBtns += `<button class="act-chip" type="button" onclick="quickTransform(${item.id}, 'minify_json', event, this)">Minify</button>`;
-  }
-  if (isTextTransformable(item)) {
-    moreBtns += `<button class="act-chip" type="button" onclick="quickTransform(${item.id}, 'upper', event, this)">UPPER</button>`;
-    moreBtns += `<button class="act-chip" type="button" onclick="quickTransform(${item.id}, 'lower', event, this)">lower</button>`;
-    moreBtns += `<button class="act-chip" type="button" onclick="quickTransform(${item.id}, 'trim', event, this)">Trim</button>`;
-    moreBtns += `<button class="act-chip" type="button" onclick="quickTransform(${item.id}, 'base64_decode', event, this)">B64 Dec</button>`;
-  }
-  moreBtns += `<button class="act-chip danger" type="button" onclick="deleteItem(${item.id})">Delete</button>`;
 
   return `
     <article class="clip-card ${active ? 'active' : ''}" data-idx="${idx}" onclick="onCardClick(${idx})">
-      <div class="c-top">
-        <div class="c-top-left">
-          ${slotHtml}
-          <span class="type-pill ${meta.cls}">${esc(meta.label)}</span>
-          ${appName ? `<span class="c-src" dir="auto">${esc(appName)}</span>` : ''}
-        </div>
-        <div class="c-top-right" onclick="event.stopPropagation()">
-          <span class="c-time">${esc(relTime)}</span>
-          <button class="card-mini-btn ${item.pinned ? 'pinned' : ''}" type="button" title="Pin / Unpin (Alt+P)" onclick="togglePin(${item.id}, ${!item.pinned})">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="${item.pinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
-          </button>
-          <button class="card-mini-btn ${isMoreOpen ? 'menu-open' : ''}" type="button" title="More actions" onclick="toggleMoreMenu(${item.id})">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
-          </button>
-        </div>
+      ${leftHtml}
+      <div class="card-main">${mainHtml}</div>
+      <div class="card-ctrls" onclick="event.stopPropagation()">
+        <button class="mini-ico-btn ${item.pinned ? 'pinned' : ''}" type="button" title="Pin / Unpin (Alt+P)" onclick="togglePin(${item.id}, ${!item.pinned})">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="${item.pinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+        </button>
+        <button class="mini-ico-btn ${isMenuOpen ? 'open' : ''}" type="button" title="More actions" onclick="openCardMenu(${idx}, event)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+        </button>
       </div>
-      <div class="c-body">${bodyHtml}</div>
-      <div class="more-drawer ${isMoreOpen ? 'open' : ''}" onclick="event.stopPropagation()">${moreBtns}</div>
     </article>`;
+}
+
+function positionMenu(anchorEl) {
+  const rect = anchorEl.getBoundingClientRect();
+  ctxMenu.classList.add('open');
+  const mw = ctxMenu.offsetWidth || 174;
+  const mh = ctxMenu.offsetHeight || 200;
+  let left = Math.min(window.innerWidth - mw - 10, Math.max(8, rect.right - mw));
+  let top = rect.bottom + 5;
+  if (top + mh > window.innerHeight - 10) {
+    top = Math.max(8, rect.top - mh - 5);
+  }
+  ctxMenu.style.left = left + 'px';
+  ctxMenu.style.top = top + 'px';
+}
+
+function closeCtxMenu() {
+  ctxTargetId = null;
+  ctxMenu.classList.remove('open');
+  document.querySelectorAll('.mini-ico-btn.open').forEach(b => b.classList.remove('open'));
+}
+
+function openCardMenu(idx, ev) {
+  ev.stopPropagation();
+  const item = curItems[idx];
+  if (!item) return;
+  if (ctxTargetId === item.id && ctxMenu.classList.contains('open')) {
+    closeCtxMenu();
+    return;
+  }
+  setActiveIdx(idx);
+  ctxTargetId = item.id;
+  const meta = getKindMeta(item);
+  const canTx = meta.kind !== 'image' && meta.kind !== 'files';
+
+  let html = `
+    <button class="ctx-item" type="button" onclick="menuAction(() => pasteClip(${item.id}, true))">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      Plain Paste
+    </button>
+    <button class="ctx-item" type="button" onclick="menuAction(() => enqueueItem(${item.id}))">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      +Queue
+    </button>`;
+
+  if (meta.kind === 'url') {
+    html += `
+      <button class="ctx-item" type="button" onclick="menuAction(() => quickTransform(${item.id}, 'strip_utm', true))">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        Strip UTM &amp; Paste
+      </button>`;
+  }
+  if (meta.kind === 'json') {
+    html += `
+      <button class="ctx-item" type="button" onclick="menuAction(() => quickTransform(${item.id}, 'pretty_json', false))">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        Pretty JSON
+      </button>`;
+  }
+  if (canTx) {
+    html += `
+      <button class="ctx-item" type="button" onclick="menuAction(() => quickTransform(${item.id}, 'upper', false))">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16"/><path d="m6 16 6-12 6 12"/><path d="M8 12h8"/></svg>
+        UPPERCASE
+      </button>
+      <button class="ctx-item" type="button" onclick="menuAction(() => quickTransform(${item.id}, 'lower', false))">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16"/><path d="M7 10v6"/><circle cx="15" cy="13" r="3"/></svg>
+        lowercase
+      </button>`;
+  }
+
+  html += `
+    <button class="ctx-item" type="button" onclick="menuAction(() => openClipInStudio(${item.id}))">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+      Inspect in Studio
+    </button>
+    <div class="ctx-sep"></div>
+    <button class="ctx-item danger" type="button" onclick="menuAction(() => deleteItem(${item.id}))">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+      Delete
+    </button>`;
+
+  ctxMenu.innerHTML = html;
+  positionMenu(ev.currentTarget);
+}
+
+function openGlobalMenu(ev) {
+  ev.stopPropagation();
+  if (ctxTargetId === -1 && ctxMenu.classList.contains('open')) {
+    closeCtxMenu();
+    return;
+  }
+  ctxTargetId = -1;
+  const paused = !!(appState && appState.monitoring_paused);
+  const qMode = !!(appState && appState.queue_mode);
+  const qLen = Number(appState?.queue_len || 0);
+  ctxMenu.innerHTML = `
+    <button class="ctx-item" type="button" onclick="menuAction(() => openStudio())">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+      Open Studio
+    </button>
+    <button class="ctx-item" type="button" onclick="menuAction(() => toggleQueueMode())">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/></svg>
+      ${qMode ? 'Turn Off Paste Queue' : 'Enable Paste Queue'}
+    </button>
+    ${qLen > 0 ? `<button class="ctx-item" type="button" onclick="menuAction(() => pasteNextQueue())">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      Paste Next (${qLen})
+    </button>` : ''}
+    <div class="ctx-sep"></div>
+    <button class="ctx-item" type="button" onclick="menuAction(() => togglePause())">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+      ${paused ? 'Resume Monitoring' : 'Pause Monitoring'}
+    </button>`;
+  positionMenu(ev.currentTarget);
+}
+
+function menuAction(fn) {
+  closeCtxMenu();
+  fn();
 }
 
 function scrollActiveIntoView() {
@@ -760,6 +876,7 @@ function scrollActiveIntoView() {
 function setActiveIdx(idx) {
   if (!curItems.length) return;
   activeIdx = ((idx % curItems.length) + curItems.length) % curItems.length;
+  document.getElementById('activeSlotBadge').textContent = String(Math.min(activeIdx + 1, 9));
   listWrap.querySelectorAll('.clip-card').forEach(node => {
     node.classList.toggle('active', Number(node.dataset.idx) === activeIdx);
   });
@@ -782,17 +899,11 @@ function clearSearch() {
 function setFilter(f) {
   curFilter = f;
   activeIdx = 0;
-  moreOpenId = null;
+  closeCtxMenu();
   document.querySelectorAll('#filterStrip .f-pill').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.filter === f);
   });
   fetchList();
-}
-
-function resetFilters() {
-  searchInput.value = '';
-  setFilter('all');
-  focusSearch(false);
 }
 
 async function onCardClick(idx) {
@@ -803,16 +914,29 @@ async function onCardClick(idx) {
   else await pasteClip(item.id, false);
 }
 
+function pasteActive(plain) {
+  const item = curItems[activeIdx];
+  if (!item) return;
+  if (item._isSnippet) pasteSnippet(item.id);
+  else pasteClip(item.id, plain);
+}
+
+function pinActive() {
+  const item = curItems[activeIdx];
+  if (item && !item._isSnippet) togglePin(item.id, !item.pinned);
+}
+
+function deleteActive() {
+  const item = curItems[activeIdx];
+  if (item) deleteItem(item.id);
+}
+
 async function pasteClip(id, plain = false) {
-  try {
-    await api(`/api/clips/${id}/paste`, 'POST', { plain: !!plain, hide_picker: true });
-  } catch (e) {}
+  try { await api(`/api/clips/${id}/paste`, 'POST', { plain: !!plain, hide_picker: true }); } catch (e) {}
 }
 
 async function pasteSnippet(id) {
-  try {
-    await api(`/api/snippets/${id}/paste`, 'POST');
-  } catch (e) {}
+  try { await api(`/api/snippets/${id}/paste`, 'POST'); } catch (e) {}
 }
 
 async function togglePin(id, nextPinned) {
@@ -832,38 +956,25 @@ async function deleteItem(id) {
   } catch (e) {}
 }
 
-async function enqueueItem(id, btn) {
+async function enqueueItem(id) {
   try {
     await api('/api/queue/enqueue', 'POST', { id });
-    if (btn) {
-      const orig = btn.textContent;
-      btn.classList.add('done');
-      btn.textContent = 'Queued';
-      setTimeout(() => { btn.classList.remove('done'); btn.textContent = orig; }, 900);
-    }
     await refreshStateOnly();
   } catch (e) {}
 }
 
-function toggleMoreMenu(id) {
-  moreOpenId = moreOpenId === id ? null : id;
-  renderList();
+async function quickTransform(id, op, pasteNow) {
+  try {
+    const r = await api(`/api/clips/${id}/transform`, 'POST', { op, paste: !!pasteNow, save: true });
+    if (r && r.ok && !pasteNow) await fetchList();
+  } catch (e) {}
 }
 
-async function quickTransform(id, op, ev, btn) {
-  if (ev) ev.stopPropagation();
-  const pasteNow = !!(ev && ev.shiftKey);
+async function togglePinWindow() {
   try {
-    const r = await api(`/api/clips/${id}/transform`, 'POST', { op, paste: pasteNow, save: true });
-    if (r && r.ok && !pasteNow) {
-      if (btn) {
-        const orig = btn.textContent;
-        btn.classList.add('done');
-        btn.textContent = 'Done';
-        setTimeout(() => { btn.classList.remove('done'); btn.textContent = orig; }, 800);
-      }
-      await fetchList();
-    }
+    const r = await api('/api/win', 'POST', { action: 'popup_pin' });
+    if (appState) appState.popup_pinned = !!r.pinned;
+    document.getElementById('btnPinWin').classList.toggle('pinned', !!r.pinned);
   } catch (e) {}
 }
 
@@ -888,6 +999,11 @@ async function pasteNextQueue() {
   } catch (e) {}
 }
 
+function openClipInStudio(id) {
+  try { localStorage.setItem('rc_focus_clip_id', String(id)); } catch (e) {}
+  openStudio();
+}
+
 function openStudio() {
   api('/api/win', 'POST', { action: 'popup_hide' }).catch(() => {});
   api('/api/win', 'POST', { action: 'show' }).catch(() => {});
@@ -899,9 +1015,14 @@ function hidePopup() {
 
 window.addEventListener('keydown', e => {
   const key = e.key;
+  if ((e.ctrlKey || e.metaKey) && key.toLowerCase() === 'f') {
+    e.preventDefault();
+    focusSearch(true);
+    return;
+  }
   if (key === 'Escape') {
     e.preventDefault();
-    if (moreOpenId !== null) { moreOpenId = null; renderList(); return; }
+    if (ctxMenu.classList.contains('open')) { closeCtxMenu(); return; }
     if (searchInput.value.trim().length > 0) { clearSearch(); return; }
     hidePopup();
     return;
@@ -918,21 +1039,12 @@ window.addEventListener('keydown', e => {
     }
     return;
   }
-  if (e.altKey && key.toLowerCase() === 'p') {
-    e.preventDefault();
-    const item = curItems[activeIdx];
-    if (item && !item._isSnippet) togglePin(item.id, !item.pinned);
-    return;
-  }
+  if (e.altKey && key.toLowerCase() === 'p') { e.preventDefault(); pinActive(); return; }
   if (key === 'Delete') {
     const inMid = document.activeElement === searchInput &&
       searchInput.selectionStart !== null &&
       searchInput.selectionStart < searchInput.value.length;
-    if (!inMid) {
-      e.preventDefault();
-      const item = curItems[activeIdx];
-      if (item) deleteItem(item.id);
-    }
+    if (!inMid) { e.preventDefault(); deleteActive(); }
     return;
   }
   if (key === 'Enter') {

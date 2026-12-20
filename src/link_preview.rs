@@ -151,6 +151,11 @@ pub fn fetch_link_preview(url: &str) -> Option<LinkPreviewData> {
 
     #[cfg(windows)]
     {
+        if let Some(yt_id) = extract_youtube_video_id(url) {
+            if let Some(yt) = fetch_youtube_preview_winhttp(url, &yt_id) {
+                return Some(yt);
+            }
+        }
         fetch_link_preview_winhttp(url)
     }
 
@@ -377,8 +382,125 @@ fn decode_and_resize_thumb(raw: &[u8]) -> Option<Vec<u8>> {
 }
 
 #[cfg(windows)]
+fn fetch_youtube_preview_winhttp(url: &str, video_id: &str) -> Option<LinkPreviewData> {
+    let encoded_url = urlencoding_simple(url);
+    let oembed_url = format!("https://www.youtube.com/oembed?url={encoded_url}&format=json");
+    let mut title: Option<String> = None;
+    let mut author: Option<String> = None;
+
+    if let Some((_, json_bytes)) = winhttp_get(&oembed_url, 32 * 1024)
+        && let Ok(val) = serde_json::from_slice::<serde_json::Value>(&json_bytes)
+    {
+        title = val
+            .get("title")
+            .and_then(|v| v.as_str())
+            .map(|s| clean_meta_text(s, 180))
+            .filter(|s| !s.is_empty());
+        author = val
+            .get("author_name")
+            .and_then(|v| v.as_str())
+            .map(|s| clean_meta_text(s, 100))
+            .filter(|s| !s.is_empty());
+    }
+
+    let thumb_url = format!("https://i.ytimg.com/vi/{video_id}/hqdefault.jpg");
+    let thumbnail_png = winhttp_get(&thumb_url, 1536 * 1024)
+        .and_then(|(_, bytes)| decode_and_resize_thumb(&bytes));
+
+    if title.is_none() && thumbnail_png.is_none() {
+        return None;
+    }
+
+    Some(LinkPreviewData {
+        title,
+        description: author.map(|a| format!("YouTube · {a}")),
+        site_name: Some("YouTube".to_string()),
+        thumbnail_png,
+    })
+}
+
+fn extract_youtube_video_id(url: &str) -> Option<String> {
+    let (host_raw, path_q) = split_host_and_path(url.trim())?;
+    let host = host_raw.to_ascii_lowercase();
+    if host == "youtu.be" {
+        let id = path_q.trim_start_matches('/').split(['?', '#', '/']).next()?;
+        return valid_yt_id(id);
+    }
+    if host.ends_with("youtube.com") || host.ends_with("youtube-nocookie.com") {
+        let (path, query) = match path_q.split_once('?') {
+            Some((p, q)) => (p, Some(q)),
+            None => (path_q, None),
+        };
+        if let Some(q) = query {
+            for pair in q.split('&') {
+                if let Some((k, v)) = pair.split_once('=')
+                    && k == "v"
+                {
+                    let clean = v.split('#').next().unwrap_or(v);
+                    if let Some(id) = valid_yt_id(clean) {
+                        return Some(id);
+                    }
+                }
+            }
+        }
+        for prefix in ["/shorts/", "/embed/", "/live/"] {
+            if let Some(rest) = path.strip_prefix(prefix) {
+                let id = rest.split(['/', '?', '#']).next().unwrap_or("");
+                if let Some(valid) = valid_yt_id(id) {
+                    return Some(valid);
+                }
+            }
+        }
+    }
+    None
+}
+
+fn valid_yt_id(raw: &str) -> Option<String> {
+    let s = raw.trim();
+    if (6..=20).contains(&s.len())
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+    {
+        Some(s.to_string())
+    } else {
+        None
+    }
+}
+
+#[cfg(windows)]
+fn urlencoding_simple(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for b in s.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
+            out.push(b as char);
+        } else {
+            out.push('%');
+            out.push_str(&format!("{b:02X}"));
+        }
+    }
+    out
+}
+
+#[cfg(windows)]
 fn fetch_link_preview_winhttp(url: &str) -> Option<LinkPreviewData> {
     let (content_type, html_bytes) = winhttp_get(url, 96 * 1024)?;
+    if content_type.contains("application/pdf") {
+        let (_, path_q) = split_host_and_path(url)?;
+        let fname = path_q
+            .split(['?', '#'])
+            .next()
+            .unwrap_or("")
+            .rsplit('/')
+            .next()
+            .filter(|s| !s.is_empty())
+            .map(|s| s.to_string());
+        return Some(LinkPreviewData {
+            title: fname.or_else(|| Some("PDF Document".to_string())),
+            description: Some("Remote PDF document".to_string()),
+            site_name: Some("PDF Document".to_string()),
+            thumbnail_png: None,
+        });
+    }
     let is_html = content_type.is_empty()
         || content_type.contains("text/html")
         || content_type.contains("application/xhtml");
@@ -641,5 +763,23 @@ mod tests {
         let (gh_site, gh_title) = instant_link_hint("https://github.com/tauri-apps/tauri");
         assert_eq!(gh_site.as_deref(), Some("GitHub"));
         assert_eq!(gh_title.as_deref(), Some("tauri-apps/tauri"));
+    }
+
+    #[test]
+    fn extracts_youtube_video_ids_across_formats() {
+        assert_eq!(
+            extract_youtube_video_id("https://youtu.be/QYquJ-USWOo?t=12").as_deref(),
+            Some("QYquJ-USWOo")
+        );
+        assert_eq!(
+            extract_youtube_video_id("https://www.youtube.com/watch?v=m5MDv9qwhU8&list=PL123")
+                .as_deref(),
+            Some("m5MDv9qwhU8")
+        );
+        assert_eq!(
+            extract_youtube_video_id("https://youtube.com/shorts/AzfA_Velpy4").as_deref(),
+            Some("AzfA_Velpy4")
+        );
+        assert_eq!(extract_youtube_video_id("https://example.com/watch?v=123"), None);
     }
 }

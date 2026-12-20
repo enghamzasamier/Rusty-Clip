@@ -6,7 +6,8 @@ use crate::vault::{
 };
 use crate::win32_clip::{
     CaretAnchor, ClipboardEvent, SelfWriteState, capture_foreground_context,
-    restore_focus_and_paste, start_clipboard_listener, write_payload_to_clipboard,
+    restore_focus_and_paste, start_clipboard_listener, window_process_label,
+    write_payload_to_clipboard,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
@@ -66,7 +67,9 @@ pub struct SharedApp {
     pub hotkey_ctrl: Mutex<Option<HotkeyController>>,
     pub paste_queue: Mutex<VecDeque<i64>>,
     pub queue_mode: AtomicBool,
+    pub popup_pinned_open: AtomicBool,
     pub prev_hwnd: AtomicIsize,
+    pub prev_app: Mutex<String>,
     pub last_anchor: Mutex<CaretAnchor>,
     pub own_hwnds: Mutex<Vec<isize>>,
     pub latest_seq: AtomicU64,
@@ -101,7 +104,9 @@ impl SharedApp {
             hotkey_ctrl: Mutex::new(None),
             paste_queue: Mutex::new(VecDeque::new()),
             queue_mode,
+            popup_pinned_open: AtomicBool::new(false),
             prev_hwnd: AtomicIsize::new(0),
+            prev_app: Mutex::new(String::new()),
             last_anchor: Mutex::new(CaretAnchor::default()),
             own_hwnds: Mutex::new(Vec::new()),
             latest_seq: AtomicU64::new(1),
@@ -163,6 +168,10 @@ impl SharedApp {
         let (hwnd, anchor) = capture_foreground_context(&own);
         if hwnd != 0 {
             self.prev_hwnd.store(hwnd, Ordering::SeqCst);
+            let label = window_process_label(hwnd);
+            if let Ok(mut pa) = self.prev_app.lock() {
+                *pa = label;
+            }
         }
         if let Ok(mut a) = self.last_anchor.lock() {
             *a = anchor;
@@ -541,12 +550,15 @@ fn handle_request(app: Arc<SharedApp>, mut req: Request) {
         let pinned_items = stats.as_ref().map_or(0, |s| s.pinned_items);
         let snippet_count = stats.as_ref().map_or(0, |s| s.snippet_count);
         let queue_len = app.paste_queue.lock().map(|q| q.len()).unwrap_or(0);
+        let target_app = app.prev_app.lock().map(|s| s.clone()).unwrap_or_default();
         let _ = req.respond(json_response(
             200,
             &serde_json::json!({
                 "monitoring_paused": app.monitoring_paused.load(Ordering::SeqCst),
                 "queue_mode": app.queue_mode.load(Ordering::SeqCst),
                 "queue_len": queue_len,
+                "popup_pinned": app.popup_pinned_open.load(Ordering::SeqCst),
+                "target_app": target_app,
                 "win_v_override": cfg.win_v_override,
                 "plain_paste_shift_enter": cfg.plain_paste_shift_enter,
                 "anchor_mode": anchor_mode_str(cfg.anchor_mode),
@@ -983,10 +995,21 @@ fn handle_request(app: Arc<SharedApp>, mut req: Request) {
             "popup_show" => Some(WinAction::ShowPopup),
             "popup_hide" => Some(WinAction::HidePopup),
             "popup_toggle" | "popup" => Some(WinAction::TogglePopup),
+            "popup_pin" => {
+                let next = match body.get("pinned").and_then(|v| v.as_bool()) {
+                    Some(v) => {
+                        app.popup_pinned_open.store(v, Ordering::SeqCst);
+                        v
+                    }
+                    None => !app.popup_pinned_open.fetch_xor(true, Ordering::SeqCst),
+                };
+                let _ = req.respond(json_response(200, &serde_json::json!({ "ok": true, "pinned": next })));
+                return;
+            }
             "popup_h" => body
                 .get("h")
                 .and_then(|v| v.as_f64())
-                .map(|h| WinAction::SetPopupHeight(h.clamp(320.0, 560.0))),
+                .map(|h| WinAction::SetPopupHeight(h.clamp(340.0, 620.0))),
             "toast_hide" => Some(WinAction::HideToast),
             "toast_hover" => Some(WinAction::ToastHover(
                 body.get("hovered").and_then(|v| v.as_bool()).unwrap_or(false),

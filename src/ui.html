@@ -354,6 +354,12 @@
   .clips-list {
     flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 5px; min-height: 0;
   }
+  .list-group-hdr {
+    padding: 6px 6px 2px;
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.03em; color: var(--muted);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .list-group-hdr:first-child { padding-top: 2px; }
   .c-item {
     padding: 9px 10px; border-radius: 10px; cursor: pointer;
     border: 1px solid var(--border-soft); background: rgba(11, 11, 15, 0.55);
@@ -442,6 +448,38 @@
     background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
     padding: 12px; display: flex; flex-direction: column; gap: 10px;
   }
+  .hero-banner-stage {
+    width: 100%; max-height: 220px; border-radius: 9px; overflow: hidden;
+    border: 1px solid var(--border); background: #0b0b0f;
+    display: grid; place-items: center;
+  }
+  .hero-banner-stage img {
+    width: 100%; max-height: 220px; object-fit: cover; display: block;
+  }
+  .hero-banner-stage.contain img {
+    width: auto; max-width: 100%; max-height: 170px; object-fit: contain; padding: 8px;
+  }
+  .info-section {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    overflow: hidden;
+  }
+  .info-head {
+    padding: 8px 12px; font-size: 11px; font-weight: 700; color: var(--muted);
+    border-bottom: 1px solid var(--border-soft); background: rgba(255, 255, 255, 0.015);
+  }
+  .info-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    padding: 7px 12px; border-bottom: 1px solid var(--border-soft);
+    font-size: 11.8px;
+  }
+  .info-row:last-child { border-bottom: none; }
+  .info-key { color: var(--muted); flex-shrink: 0; }
+  .info-val {
+    color: var(--ivory); font-weight: 500; text-align: right;
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    unicode-bidi: plaintext; font-variant-numeric: tabular-nums;
+  }
+  .info-val.mono { font-family: var(--font-mono); font-size: 11px; color: var(--text-2); }
   .color-studio {
     display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
   }
@@ -1553,9 +1591,16 @@ function renderClipsList() {
     return;
   }
 
+  let lastGroup = '';
   let html = clips.map(c => {
     const info = getKindInfo(c);
     const active = c.id === selectedClipId;
+    const grp = getTimeGroupLabel(c);
+    let groupHdr = '';
+    if (grp !== lastGroup) {
+      lastGroup = grp;
+      groupHdr = `<div class="list-group-hdr"><span>${esc(grp)}</span></div>`;
+    }
     const pinIcon = c.pinned ? `<svg width="11" height="11" viewBox="0 0 24 24" fill="#ff8a42" style="flex-shrink:0"><path d="M16 3H8v2l2 2v5l-3 3v2h4v4h2v-4h4v-2l-3-3V7l2-2V3z"/></svg>` : '';
     const thumbVer = encodeURIComponent(c.updated_at || c.id);
     let mediaLead = '';
@@ -1575,7 +1620,7 @@ function renderClipsList() {
       previewTxt = extra ? `${c.preview} (${extra})` : c.preview;
     }
 
-    return `
+    return groupHdr + `
       <div class="c-item ${active ? 'active' : ''} ${compactMode ? 'compact' : ''}" onclick="selectClip(${c.id})">
         <div class="c-item-top">
           <div class="c-item-badges">
@@ -1601,6 +1646,21 @@ function renderClipsList() {
     html += `<button class="btn" style="justify-content:center;margin-top:4px" type="button" onclick="loadClips(false, true)">Load more (${clipsTotal - clips.length} remaining)</button>`;
   }
   wrap.innerHTML = html;
+}
+
+function getTimeGroupLabel(c) {
+  if (c.pinned) return 'Pinned';
+  const iso = c.updated_at || c.created_at;
+  const ts = Date.parse(iso);
+  if (!isFinite(ts)) return 'Recent';
+  const now = new Date();
+  const d = new Date(ts);
+  const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  if (ts >= startToday) return 'Today';
+  if (ts >= startToday - 86400000) return 'Yesterday';
+  if (ts >= startToday - 7 * 86400000) return 'This Week';
+  if (ts >= startToday - 30 * 86400000) return 'This Month';
+  return d.toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
 }
 
 function resetClipFilters() {
@@ -1726,16 +1786,16 @@ function renderDetailPane() {
       </div>`;
   }
 
-  // 2.5 Rich Link Preview (Title, Description, Site & OG Thumbnail)
+  // 2.5 Rich Link Preview (Raycast Hero Banner + Title & Description)
   if (info.kind === 'url' && (d.link_title || d.link_description || d.link_site || d.has_thumbnail || d.domain)) {
     const thumbVer = encodeURIComponent(d.updated_at || d.id);
     richHtml += `
-      <div class="rich-card" style="display:flex;align-items:center;gap:12px">
-        ${d.has_thumbnail ? `<div style="width:96px;height:68px;border-radius:8px;overflow:hidden;border:1px solid var(--border);flex-shrink:0;background:#0b0b0f"><img src="/api/clips/${d.id}/thumb?v=${thumbVer}" style="width:100%;height:100%;object-fit:cover;display:block" alt="Link preview" /></div>` : ''}
-        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+      <div class="rich-card">
+        ${d.has_thumbnail ? `<div class="hero-banner-stage"><img src="/api/clips/${d.id}/thumb?v=${thumbVer}" alt="Link preview" /></div>` : ''}
+        <div style="display:flex;flex-direction:column;gap:4px">
           <div style="font-size:10.5px;font-family:var(--font-mono);color:var(--amber-hi);text-transform:uppercase;letter-spacing:0.05em" dir="auto">${esc(d.link_site || d.domain || 'Web Link')}</div>
-          <div style="font-size:13.5px;font-weight:700;color:var(--ivory);line-height:1.3" dir="auto">${esc(d.link_title || d.domain || d.text || '')}</div>
-          ${d.link_description ? `<div style="font-size:11.5px;color:var(--muted);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden" dir="auto">${esc(d.link_description)}</div>` : ''}
+          <div style="font-size:14px;font-weight:700;color:var(--ivory);line-height:1.3" dir="auto">${esc(d.link_title || d.domain || d.text || '')}</div>
+          ${d.link_description ? `<div style="font-size:12px;color:var(--muted);line-height:1.45" dir="auto">${esc(d.link_description)}</div>` : ''}
         </div>
       </div>`;
   }
@@ -1768,14 +1828,8 @@ function renderDetailPane() {
         </div>`;
     }).join('');
     const heroThumb = d.has_thumbnail
-      ? `<div style="display:flex;align-items:center;gap:12px;padding-bottom:8px;border-bottom:1px solid var(--border-soft)">
-           <div style="width:86px;height:86px;border-radius:9px;overflow:hidden;border:1px solid var(--border);background:#0c0c10;display:grid;place-items:center;flex-shrink:0">
-             <img src="/api/clips/${d.id}/thumb?v=${thumbVer}" style="width:100%;height:100%;object-fit:contain" alt="File preview" />
-           </div>
-           <div style="min-width:0;display:flex;flex-direction:column;gap:4px">
-             <strong style="font-size:13px;color:var(--ivory)" dir="auto">${esc(d.file_ext || 'File')} Preview</strong>
-             <span style="font-size:11.5px;color:var(--muted)">${[d.pdf_pages ? `${d.pdf_pages} pages` : '', d.file_bytes ? fmtBytes(d.file_bytes) : ''].filter(Boolean).join(' · ') || 'Windows Shell Thumbnail'}</span>
-           </div>
+      ? `<div class="hero-banner-stage contain">
+           <img src="/api/clips/${d.id}/thumb?v=${thumbVer}" alt="File preview" />
          </div>`
       : '';
     richHtml += `
@@ -1788,6 +1842,27 @@ function renderDetailPane() {
         ${fileRows}
       </div>`;
   }
+
+  // 3.5 Raycast-Style Information Key-Value Table
+  const infoRows = [];
+  if (d.source_app) infoRows.push(['Source', d.source_app + (d.source_title ? ' · ' + d.source_title : ''), false]);
+  infoRows.push(['Content type', info.kind === 'files' && d.file_ext ? `${d.file_ext} File` : (info.kind === 'url' ? 'Link' : info.label), false]);
+  if (d.link_title) infoRows.push(['Title', d.link_title, false]);
+  if (info.kind === 'url' && d.text) infoRows.push(['URL', d.text, true]);
+  if (d.image_width && d.image_height) infoRows.push(['Dimensions', `${d.image_width} × ${d.image_height}`, true]);
+  if (d.pdf_pages) infoRows.push(['Pages', `${d.pdf_pages} pages`, true]);
+  infoRows.push(['Size', d.file_bytes ? fmtBytes(d.file_bytes) : fmtBytes(d.byte_size), true]);
+  infoRows.push(['Copied', fmtFullTime(d.updated_at || d.created_at) + (Number(d.copy_count || 1) > 1 ? ` (×${d.copy_count})` : ''), true]);
+
+  const infoTableHtml = `
+    <div class="info-section">
+      <div class="info-head">Information</div>
+      ${infoRows.map(([k, v, isMono]) => `
+        <div class="info-row">
+          <span class="info-key">${esc(k)}</span>
+          <span class="info-val ${isMono ? 'mono' : ''}" dir="auto" title="${esc(v)}">${esc(v)}</span>
+        </div>`).join('')}
+    </div>`;
 
   // 4. Text / Inline Editor + HTML/RTF inspector
   const hasTextArea = info.kind !== 'image' || typeof d.text === 'string' && d.text.length > 0;
@@ -1868,7 +1943,7 @@ function renderDetailPane() {
     </div>
 
     <div class="detail-toolbar">
-      <button class="btn btn-sm btn-primary" type="button" onclick="pasteClip(${d.id}, false)">Paste</button>
+      <button class="btn btn-sm btn-primary" type="button" onclick="pasteClip(${d.id}, false)">${appState?.target_app ? esc('Paste to ' + appState.target_app) : 'Paste'}</button>
       <button class="btn btn-sm" type="button" onclick="pasteClip(${d.id}, true)">Paste Plain</button>
       <button class="btn btn-sm btn-ivory" type="button" onclick="copyClip(${d.id}, false)">Copy</button>
       <button class="btn btn-sm" type="button" onclick="copyClip(${d.id}, true)">Plain Copy</button>
@@ -1881,6 +1956,7 @@ function renderDetailPane() {
     </div>
 
     ${richHtml}
+    ${infoTableHtml}
     ${editorHtml}
     ${txHtml}
 

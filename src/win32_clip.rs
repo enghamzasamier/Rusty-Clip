@@ -1319,6 +1319,28 @@ fn is_app_blacklisted(source_app: &str, blacklist: &[String]) -> bool {
 // Foreground Context & Caret Anchor
 // ============================================================================
 
+/// Return a friendly display name for the process owning `hwnd` (e.g. `VS Code`, `Chrome`, `Explorer`).
+pub fn window_process_label(hwnd: isize) -> String {
+    if hwnd == 0 {
+        return String::new();
+    }
+    let raw = process_name_for_hwnd(HWND(hwnd as *mut c_void));
+    let stem = raw.trim().strip_suffix(".exe").or_else(|| raw.trim().strip_suffix(".EXE")).unwrap_or(raw.trim());
+    match stem.to_ascii_lowercase().as_str() {
+        "" => String::new(),
+        "code" => "VS Code".to_string(),
+        "explorer" => "Explorer".to_string(),
+        "chrome" => "Chrome".to_string(),
+        "msedge" => "Edge".to_string(),
+        "firefox" => "Firefox".to_string(),
+        "windowsterminal" => "Terminal".to_string(),
+        "notepad" => "Notepad".to_string(),
+        "winword" => "Word".to_string(),
+        "excel" => "Excel".to_string(),
+        _ => stem.to_string(),
+    }
+}
+
 pub fn capture_foreground_context(ignored_hwnds: &[isize]) -> (isize, CaretAnchor) {
     let fg = unsafe { GetForegroundWindow() };
     let fg_raw = fg.0 as isize;
