@@ -8,25 +8,26 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #0c0c10;
-    --surface: #131319;
-    --text: #f6f6f9;
-    --muted: #9292a4;
-    --accent: #ff6b22;
-    --accent-hi: #ff944d;
-    --accent-soft: rgba(255, 107, 34, 0.16);
+    --bg: rgba(32, 34, 38, 0.84);
+    --surface: rgba(42, 44, 49, 0.90);
+    --border: rgba(255, 255, 255, 0.14);
+    --text: #E6E8EB;
+    --muted: #ADB2B8;
+    --accent: #7CC4B8;
+    --accent-hi: #9CD8CE;
+    --accent-soft: rgba(124, 196, 184, 0.16);
     --font-ui: 'Plus Jakarta Sans', 'IBM Plex Sans Arabic', 'Segoe UI', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
     width: 100%; height: 100%; overflow: hidden;
-    background: var(--bg); color: var(--text);
+    background: transparent; color: var(--text);
     font-family: var(--font-ui); -webkit-font-smoothing: antialiased;
     user-select: none;
   }
 
-  body.kind-ready, body.kind-copied { --accent: #ff6b22; --accent-hi: #ff9a5a; --accent-soft: rgba(255, 107, 34, 0.16); }
+  body.kind-ready, body.kind-copied { --accent: var(--theme-accent, #7CC4B8); --accent-hi: var(--theme-accent-hi, #9CD8CE); --accent-soft: var(--theme-accent-soft, rgba(124, 196, 184, 0.16)); }
   body.kind-queue { --accent: #f59e0b; --accent-hi: #fcd34d; --accent-soft: rgba(245, 158, 11, 0.16); }
   body.kind-skipped { --accent: #e5a344; --accent-hi: #f6cc84; --accent-soft: rgba(229, 163, 68, 0.15); }
   body.kind-snippet { --accent: #22c55e; --accent-hi: #86efac; --accent-soft: rgba(34, 197, 94, 0.15); }
@@ -47,10 +48,10 @@
     border-radius: 12px; padding: 9px 11px 11px;
     display: flex; align-items: center; gap: 10px;
     cursor: pointer; overflow: hidden;
-    border: 1px solid color-mix(in srgb, var(--accent) 40%, rgba(255, 255, 255, 0.08));
+    border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
     background:
       radial-gradient(circle at 12% 10%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 52%),
-      linear-gradient(155deg, #15151c 0%, #0b0b0f 100%);
+      var(--bg);
     animation: slideIn 0.2s cubic-bezier(.16, 1, .3, 1);
   }
 
@@ -121,7 +122,42 @@
 
 <script>
 const VALID_KINDS = new Set(['ready', 'copied', 'queue', 'skipped', 'snippet', 'vault', 'error']);
+const TOAST_THEMES = {
+  'graphite':        { bg: '#202226', text: '#E6E8EB', muted: '#ADB2B8', accent: '#7CC4B8', hi: '#9CD8CE', border: '#383B42' },
+  't3-glass':        { bg: '#101218', text: '#F4F6FA', muted: '#B4BCD0', accent: '#5EA1FF', hi: '#8DBDFF', border: '#2D3446' },
+  'obsidian-orange': { bg: '#09090B', text: '#F5F5F7', muted: '#9292A4', accent: '#FF6B22', hi: '#FF944D', border: '#272731' },
+  'carbon':          { bg: '#1C1C1C', text: '#E8E8E8', muted: '#AEAEAE', accent: '#A3D96B', hi: '#BCE68E', border: '#333333' },
+  'charcoal':        { bg: '#1B1C1F', text: '#E8E6E3', muted: '#B0ADA8', accent: '#F0A64A', hi: '#F7C07A', border: '#34363D' },
+  'deep-tide':       { bg: '#0E1A24', text: '#E4EEF3', muted: '#A9BFCC', accent: '#3DD6C6', hi: '#72E3D7', border: '#243C4E' },
+  'ink':             { bg: '#12151C', text: '#E3E8F2', muted: '#A6B0C3', accent: '#6E9BFF', hi: '#9BB8FF', border: '#293142' }
+};
+function hexRgba(hex, a) {
+  const m = String(hex || '').trim().match(/^#?([0-9a-f]{6})$/i);
+  if (!m) return `rgba(32,34,38,${a})`;
+  const n = parseInt(m[1], 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+function applyToastTheme(s) {
+  if (!s || !s.theme) return;
+  const ct = s.custom_theme || {};
+  const t = s.theme === 'custom'
+    ? { bg: ct.window_bg || '#202226', text: ct.text || '#E6E8EB', muted: '#ADB2B8', accent: ct.accent || '#7CC4B8', hi: ct.accent || '#9CD8CE', border: ct.border || '#383B42' }
+    : (TOAST_THEMES[s.theme] || TOAST_THEMES['graphite']);
+  const opaque = s.surface_mode === 'opaque';
+  const alpha = opaque ? 1 : Math.min(0.95, Math.max(0.45, (Number(s.surface_opacity || 78) / 100) + 0.08));
+  const r = document.documentElement.style;
+  r.setProperty('--bg', hexRgba(t.bg, alpha));
+  r.setProperty('--text', t.text);
+  r.setProperty('--muted', t.muted);
+  r.setProperty('--border', hexRgba(t.border, opaque ? 0.9 : 0.7));
+  r.setProperty('--theme-accent', t.accent);
+  r.setProperty('--theme-accent-hi', t.hi || t.accent);
+  r.setProperty('--theme-accent-soft', hexRgba(t.accent, 0.16));
+}
+
 let lastSeq = -1;
+let lastThemeSeq = -1;
+let themePollTick = 0;
 let isHovered = false;
 const cardEl = document.getElementById('toastCard');
 
@@ -185,6 +221,17 @@ function onCardClick() {
   }).catch(() => {});
 }
 
+async function syncToastTheme() {
+  try {
+    const r = await fetch('/api/state');
+    const s = await r.json();
+    if (s && s.theme_seq !== lastThemeSeq) {
+      lastThemeSeq = s.theme_seq;
+      applyToastTheme(s);
+    }
+  } catch (e) {}
+}
+
 async function poll() {
   try {
     const r = await fetch('/api/toast');
@@ -194,8 +241,11 @@ async function poll() {
       renderToast(t);
     }
   } catch (e) {}
+  themePollTick++;
+  if (themePollTick % 4 === 1) await syncToastTheme();
   setTimeout(poll, 220);
 }
+syncToastTheme();
 poll();
 </script>
 </body>

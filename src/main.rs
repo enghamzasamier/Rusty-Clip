@@ -146,13 +146,79 @@ fn clamp_work_area(win: &Window, hint_x: i32, hint_y: i32) -> (i32, i32, i32, i3
     (0, 0, 1920, 1032, 1.0)
 }
 
+fn apply_window_material(hwnd_raw: isize, cfg: &AppConfig) {
+    #[cfg(windows)]
+    {
+        use std::mem::size_of;
+        use windows::Win32::Foundation::{BOOL, HWND};
+        use windows::Win32::Graphics::Dwm::{
+            DWM_SYSTEMBACKDROP_TYPE, DWM_WINDOW_CORNER_PREFERENCE, DWMSBT_MAINWINDOW, DWMSBT_NONE,
+            DWMSBT_TABBEDWINDOW, DWMSBT_TRANSIENTWINDOW, DWMWA_SYSTEMBACKDROP_TYPE,
+            DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND,
+            DwmSetWindowAttribute,
+        };
+
+        if hwnd_raw == 0 {
+            return;
+        }
+        let hwnd = HWND(hwnd_raw as *mut core::ffi::c_void);
+        let dark = BOOL(1);
+        unsafe {
+            let _ = DwmSetWindowAttribute(
+                hwnd,
+                DWMWA_USE_IMMERSIVE_DARK_MODE,
+                (&dark as *const BOOL).cast(),
+                size_of::<BOOL>() as u32,
+            );
+            let corner = DWMWCP_ROUND;
+            let _ = DwmSetWindowAttribute(
+                hwnd,
+                DWMWA_WINDOW_CORNER_PREFERENCE,
+                (&corner as *const DWM_WINDOW_CORNER_PREFERENCE).cast(),
+                size_of::<DWM_WINDOW_CORNER_PREFERENCE>() as u32,
+            );
+            let backdrop = if cfg.surface_mode.eq_ignore_ascii_case("opaque")
+                || cfg.backdrop_material.eq_ignore_ascii_case("solid")
+            {
+                DWMSBT_NONE
+            } else {
+                match cfg.backdrop_material.as_str() {
+                    "acrylic" => DWMSBT_TRANSIENTWINDOW,
+                    "mica" => DWMSBT_MAINWINDOW,
+                    _ => DWMSBT_TABBEDWINDOW,
+                }
+            };
+            let _ = DwmSetWindowAttribute(
+                hwnd,
+                DWMWA_SYSTEMBACKDROP_TYPE,
+                (&backdrop as *const DWM_SYSTEMBACKDROP_TYPE).cast(),
+                size_of::<DWM_SYSTEMBACKDROP_TYPE>() as u32,
+            );
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (hwnd_raw, cfg);
+    }
+}
+
 fn position_popup(app: &SharedApp, popup: &Window, w_logical: f64, h_logical: f64) {
     let anchor_mode = app
         .config
         .lock()
         .map(|c| c.anchor_mode)
-        .unwrap_or(AnchorMode::Cursor);
+        .unwrap_or(AnchorMode::Center);
     let anchor = app.last_anchor.lock().map(|a| *a).unwrap_or_default();
+
+    if anchor_mode == AnchorMode::Center {
+        let (wl, wt, wr, wb, scale) = clamp_work_area(popup, anchor.x, anchor.y);
+        let pw = (w_logical * scale).round() as i32;
+        let ph = (h_logical * scale).round() as i32;
+        let x = wl + ((wr - wl - pw) / 2).max(0);
+        let y = wt + ((wb - wt - ph) / 2).max(0);
+        popup.set_outer_position(PhysicalPosition::new(x, y));
+        return;
+    }
 
     let has_anchor = anchor.from_caret || anchor.x != 0 || anchor.y != 0;
     if anchor_mode == AnchorMode::Cursor && has_anchor {
@@ -359,6 +425,7 @@ fn main() {
         .with_title("Rusty Clips")
         .with_window_icon(studio_icon)
         .with_decorations(false)
+        .with_transparent(true)
         .with_visible(!start_in_tray && !start_popup)
         .with_inner_size(LogicalSize::new(STUDIO_W, STUDIO_H))
         .with_min_inner_size(LogicalSize::new(STUDIO_MIN_W, STUDIO_MIN_H))
@@ -369,8 +436,10 @@ fn main() {
         .with_title("Rusty Clips Quick Picker")
         .with_window_icon(popup_icon)
         .with_decorations(false)
+        .with_transparent(true)
+        .with_resizable(false)
         .with_always_on_top(true)
-        .with_skip_taskbar(true)
+        .with_skip_taskbar(false)
         .with_visible(false)
         .with_inner_size(LogicalSize::new(POPUP_W, POPUP_H))
         .build(&event_loop)
@@ -381,6 +450,7 @@ fn main() {
         .with_title("Rusty Clips Toast")
         .with_window_icon(toast_icon)
         .with_decorations(false)
+        .with_transparent(true)
         .with_always_on_top(true)
         .with_skip_taskbar(true)
         .with_visible(false)
@@ -389,6 +459,12 @@ fn main() {
         .expect("build toast window");
     position_toast(&toast, &popup, POPUP_W, POPUP_H);
 
+    if let Ok(cfg) = app.config.lock() {
+        apply_window_material(studio.hwnd(), &cfg);
+        apply_window_material(popup.hwnd(), &cfg);
+        apply_window_material(toast.hwnd(), &cfg);
+    }
+
     app.set_own_hwnds(vec![studio.hwnd(), popup.hwnd(), toast.hwnd()]);
 
     let studio_url = format!("http://127.0.0.1:{port}/");
@@ -396,19 +472,19 @@ fn main() {
     let toast_url = format!("http://127.0.0.1:{port}/toast");
 
     let _studio_webview = WebViewBuilder::new()
-        .with_background_color((9, 9, 11, 255))
+        .with_transparent(true)
         .with_url(&studio_url)
         .build(&studio)
         .expect("build studio webview");
 
     let popup_webview = WebViewBuilder::new()
-        .with_background_color((9, 9, 11, 255))
+        .with_transparent(true)
         .with_url(&popup_url)
         .build(&popup)
         .expect("build popup webview");
 
     let _toast_webview = WebViewBuilder::new()
-        .with_background_color((9, 9, 11, 255))
+        .with_transparent(true)
         .with_url(&toast_url)
         .build(&toast)
         .expect("build toast webview");
@@ -597,6 +673,16 @@ fn main() {
                 }
                 WinAction::TogglePause => {
                     app.set_monitoring_paused(None);
+                }
+                WinAction::ApplyWindowTheme => {
+                    if let Ok(cfg) = app.config.lock() {
+                        apply_window_material(studio.hwnd(), &cfg);
+                        apply_window_material(popup.hwnd(), &cfg);
+                        apply_window_material(toast.hwnd(), &cfg);
+                    }
+                    if popup.is_visible() {
+                        position_popup(&app, &popup, popup_cur_w, popup_cur_h);
+                    }
                 }
                 WinAction::Quit => {
                     if let Ok(mut ctrl) = app.hotkey_ctrl.lock() {

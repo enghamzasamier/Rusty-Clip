@@ -7,8 +7,34 @@ use std::path::{Path, PathBuf};
 #[serde(rename_all = "snake_case")]
 pub enum AnchorMode {
     #[default]
+    Center,
     Cursor,
     BottomRight,
+}
+
+/// Editable color palette tokens used when `theme == "custom"` (seeded from RustyFiles Graphite).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct CustomThemeColors {
+    pub window_bg: String,
+    pub content_bg: String,
+    pub card_bg: String,
+    pub accent: String,
+    pub text: String,
+    pub border: String,
+}
+
+impl Default for CustomThemeColors {
+    fn default() -> Self {
+        Self {
+            window_bg: "#202226".to_string(),
+            content_bg: "#1A1C1F".to_string(),
+            card_bg: "#2A2C31".to_string(),
+            accent: "#7CC4B8".to_string(),
+            text: "#E6E8EB".to_string(),
+            border: "#383B42".to_string(),
+        }
+    }
 }
 
 /// Persistent user configuration for Rusty Clips.
@@ -30,6 +56,11 @@ pub struct AppConfig {
     pub link_preview_enabled: bool,
     pub plain_paste_shift_enter: bool,
     pub compact_mode: bool,
+    pub theme: String,
+    pub surface_mode: String,
+    pub surface_opacity: u8,
+    pub backdrop_material: String,
+    pub custom_theme: CustomThemeColors,
     pub blacklisted_processes: Vec<String>,
 }
 
@@ -41,8 +72,8 @@ impl Default for AppConfig {
             win_v_override: true,
             fallback_hotkey: "Ctrl+Shift+V".to_string(),
             queue_hotkey: "Ctrl+Shift+Q".to_string(),
-            anchor_mode: AnchorMode::Cursor,
-            auto_start_windows: false,
+            anchor_mode: AnchorMode::Center,
+            auto_start_windows: true,
             privacy_auto_skip: true,
             monitoring_paused: false,
             queue_mode: false,
@@ -51,6 +82,11 @@ impl Default for AppConfig {
             link_preview_enabled: true,
             plain_paste_shift_enter: true,
             compact_mode: false,
+            theme: "graphite".to_string(),
+            surface_mode: "transparent".to_string(),
+            surface_opacity: 78,
+            backdrop_material: "mica_alt".to_string(),
+            custom_theme: CustomThemeColors::default(),
             blacklisted_processes: [
                 "KeePass.exe",
                 "KeePassXC.exe",
@@ -117,6 +153,16 @@ impl AppConfig {
             }
             if cfg.max_items == 0 {
                 cfg.max_items = 500;
+            }
+            if cfg.theme.trim().is_empty() {
+                cfg.theme = "graphite".to_string();
+            }
+            if cfg.surface_mode != "opaque" && cfg.surface_mode != "transparent" {
+                cfg.surface_mode = "transparent".to_string();
+            }
+            cfg.surface_opacity = cfg.surface_opacity.clamp(35, 100);
+            if cfg.backdrop_material.trim().is_empty() {
+                cfg.backdrop_material = "mica_alt".to_string();
             }
             return cfg;
         }
@@ -225,8 +271,8 @@ mod tests {
         assert!(cfg.win_v_override);
         assert_eq!(cfg.fallback_hotkey, "Ctrl+Shift+V");
         assert_eq!(cfg.queue_hotkey, "Ctrl+Shift+Q");
-        assert_eq!(cfg.anchor_mode, AnchorMode::Cursor);
-        assert!(!cfg.auto_start_windows);
+        assert_eq!(cfg.anchor_mode, AnchorMode::Center);
+        assert!(cfg.auto_start_windows);
         assert!(cfg.privacy_auto_skip);
         assert!(!cfg.monitoring_paused);
         assert!(!cfg.queue_mode);
@@ -235,6 +281,11 @@ mod tests {
         assert!(cfg.link_preview_enabled);
         assert!(cfg.plain_paste_shift_enter);
         assert!(!cfg.compact_mode);
+        assert_eq!(cfg.theme, "graphite");
+        assert_eq!(cfg.surface_mode, "transparent");
+        assert_eq!(cfg.surface_opacity, 78);
+        assert_eq!(cfg.backdrop_material, "mica_alt");
+        assert_eq!(cfg.custom_theme.accent, "#7CC4B8");
         assert!(cfg.blacklisted_processes.iter().any(|p| p == "Bitwarden.exe"));
 
         assert!(AppConfig::config_path().ends_with("config.json"));
@@ -259,6 +310,11 @@ mod tests {
         cfg.anchor_mode = AnchorMode::BottomRight;
         cfg.compact_mode = true;
         cfg.queue_mode = true;
+        cfg.theme = "custom".to_string();
+        cfg.surface_mode = "opaque".to_string();
+        cfg.surface_opacity = 92;
+        cfg.backdrop_material = "acrylic".to_string();
+        cfg.custom_theme.accent = "#FF6B22".to_string();
         cfg.blacklisted_processes.push("CustomVault.exe".to_string());
 
         cfg.save_to_path(&path);
@@ -270,15 +326,21 @@ mod tests {
         assert_eq!(loaded.anchor_mode, AnchorMode::BottomRight);
         assert!(loaded.compact_mode);
         assert!(loaded.queue_mode);
+        assert_eq!(loaded.theme, "custom");
+        assert_eq!(loaded.surface_mode, "opaque");
+        assert_eq!(loaded.surface_opacity, 92);
+        assert_eq!(loaded.backdrop_material, "acrylic");
+        assert_eq!(loaded.custom_theme.accent, "#FF6B22");
         assert!(loaded.is_process_blacklisted("customvault"));
 
         // Partial JSON relies on #[serde(default)] for omitted fields.
         let partial: AppConfig =
-            serde_json::from_str(r#"{"anchor_mode":"bottom_right","max_items":250}"#)
+            serde_json::from_str(r#"{"anchor_mode":"cursor","max_items":250}"#)
                 .expect("partial JSON should deserialize");
-        assert_eq!(partial.anchor_mode, AnchorMode::BottomRight);
+        assert_eq!(partial.anchor_mode, AnchorMode::Cursor);
         assert_eq!(partial.max_items, 250);
         assert_eq!(partial.fallback_hotkey, "Ctrl+Shift+V");
+        assert_eq!(partial.theme, "graphite");
         assert!(partial.privacy_auto_skip);
 
         let _ = fs::remove_dir_all(&temp_dir);

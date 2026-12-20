@@ -41,6 +41,7 @@ pub enum WinAction {
     OpenPickerGlobal,
     PasteQueueNext,
     TogglePause,
+    ApplyWindowTheme,
     Quit,
 }
 
@@ -75,6 +76,7 @@ pub struct SharedApp {
     pub own_hwnds: Mutex<Vec<isize>>,
     pub latest_seq: AtomicU64,
     pub popup_open_seq: AtomicU64,
+    pub theme_seq: AtomicU64,
     pub toast_seq: AtomicU64,
     pub toast_state: Mutex<ToastPayload>,
     pub proxy: EventLoopProxy<WinAction>,
@@ -87,6 +89,11 @@ impl SharedApp {
         let master_key = load_or_create_master_key()?;
         let db_path = AppConfig::db_path();
         let vault = Arc::new(Vault::open(&db_path, master_key)?);
+        let initial_queue: VecDeque<i64> = vault
+            .load_encrypted_queue()
+            .unwrap_or_default()
+            .into_iter()
+            .collect();
 
         let monitoring_paused = Arc::new(AtomicBool::new(config.monitoring_paused));
         let privacy_auto_skip = Arc::new(AtomicBool::new(config.privacy_auto_skip));
@@ -103,7 +110,7 @@ impl SharedApp {
             blacklist,
             hotkey_state,
             hotkey_ctrl: Mutex::new(None),
-            paste_queue: Mutex::new(VecDeque::new()),
+            paste_queue: Mutex::new(initial_queue),
             queue_mode,
             popup_pinned_open: AtomicBool::new(false),
             prev_hwnd: AtomicIsize::new(0),
@@ -112,6 +119,7 @@ impl SharedApp {
             own_hwnds: Mutex::new(Vec::new()),
             latest_seq: AtomicU64::new(1),
             popup_open_seq: AtomicU64::new(0),
+            theme_seq: AtomicU64::new(1),
             toast_seq: AtomicU64::new(0),
             toast_state: Mutex::new(ToastPayload::default()),
             proxy,
@@ -288,6 +296,7 @@ impl SharedApp {
                 q.pop_front()
             };
             let Some(id) = next_id else {
+                self.persist_queue();
                 self.notify_toast(
                     "queue",
                     "QUEUE",
@@ -307,6 +316,7 @@ impl SharedApp {
                 continue;
             };
 
+            self.persist_queue();
             trigger_paste_payload(self, &payload, false, true)?;
             let remaining = self.paste_queue.lock().map(|q| q.len()).unwrap_or(0);
             let title = if remaining > 0 {
@@ -330,10 +340,18 @@ impl SharedApp {
         self.latest_seq.fetch_add(1, Ordering::SeqCst) + 1
     }
 
+    fn persist_queue(&self) {
+        if let Ok(q) = self.paste_queue.lock() {
+            let ids: Vec<i64> = q.iter().copied().collect();
+            let _ = self.vault.save_encrypted_queue(&ids);
+        }
+    }
+
     fn remove_from_queue_by_id(&self, clip_id: i64) {
         if let Ok(mut q) = self.paste_queue.lock() {
             q.retain(|&id| id != clip_id);
         }
+        self.persist_queue();
     }
 }
 
@@ -408,6 +426,7 @@ fn handle_clipboard_event(app: &Arc<SharedApp>, event: ClipboardEvent) {
                         } else {
                             0
                         };
+                        app.persist_queue();
                         app.notify_toast(
                             "queue",
                             "QUEUE",
@@ -563,13 +582,19 @@ fn handle_request(app: Arc<SharedApp>, mut req: Request) {
                 "win_v_override": cfg.win_v_override,
                 "plain_paste_shift_enter": cfg.plain_paste_shift_enter,
                 "anchor_mode": anchor_mode_str(cfg.anchor_mode),
+                "theme": cfg.theme,
+                "surface_mode": cfg.surface_mode,
+                "surface_opacity": cfg.surface_opacity,
+                "backdrop_material": cfg.backdrop_material,
+                "custom_theme": cfg.custom_theme,
                 "total_items": total_items,
                 "pinned_items": pinned_items,
                 "snippet_count": snippet_count,
-                "encryption": "AES-256-GCM",
+                "encryption": "AES-256-GCM + HMAC-SHA256",
                 "key_storage": "Windows Credential Manager",
                 "latest_seq": app.latest_seq.load(Ordering::SeqCst),
                 "popup_open_seq": app.popup_open_seq.load(Ordering::SeqCst),
+                "theme_seq": app.theme_seq.load(Ordering::SeqCst),
             }),
         ));
         return;
@@ -616,6 +641,7 @@ fn handle_request(app: Arc<SharedApp>, mut req: Request) {
                 if let Ok(mut q) = app.paste_queue.lock() {
                     q.retain(|&id| app.vault.get_clip_summary(id).ok().flatten().is_some());
                 }
+                app.persist_queue();
                 let _ = req.respond(json_response(
                     200,
                     &serde_json::json!({ "ok": true, "deleted": deleted }),
@@ -680,6 +706,7 @@ fn handle_request(app: Arc<SharedApp>, mut req: Request) {
                 } else {
                     0
                 };
+                app.persist_queue();
                 let _ = req.respond(json_response(
                     200,
                     &serde_json::json!({ "ok": true, "count": count }),
@@ -712,6 +739,7 @@ fn handle_request(app: Arc<SharedApp>, mut req: Request) {
         } else {
             0
         };
+        app.persist_queue();
         let _ = req.respond(json_response(
             200,
             &serde_json::json!({ "ok": true, "count": count }),
@@ -723,6 +751,7 @@ fn handle_request(app: Arc<SharedApp>, mut req: Request) {
         if let Ok(mut q) = app.paste_queue.lock() {
             q.clear();
         }
+        app.persist_queue();
         let _ = req.respond(json_response(200, &serde_json::json!({ "ok": true })));
         return;
     }
@@ -840,6 +869,16 @@ fn handle_request(app: Arc<SharedApp>, mut req: Request) {
         if new_cfg.max_items == 0 {
             new_cfg.max_items = 500;
         }
+        if new_cfg.theme.trim().is_empty() {
+            new_cfg.theme = "graphite".to_string();
+        }
+        if new_cfg.surface_mode != "opaque" && new_cfg.surface_mode != "transparent" {
+            new_cfg.surface_mode = "transparent".to_string();
+        }
+        new_cfg.surface_opacity = new_cfg.surface_opacity.clamp(35, 100);
+        if new_cfg.backdrop_material.trim().is_empty() {
+            new_cfg.backdrop_material = "mica_alt".to_string();
+        }
         new_cfg.save();
 
         app.monitoring_paused
@@ -858,8 +897,19 @@ fn handle_request(app: Arc<SharedApp>, mut req: Request) {
         }
         app.reload_hotkeys();
 
+        let appearance_changed = prev_cfg.theme != new_cfg.theme
+            || prev_cfg.surface_mode != new_cfg.surface_mode
+            || prev_cfg.surface_opacity != new_cfg.surface_opacity
+            || prev_cfg.backdrop_material != new_cfg.backdrop_material
+            || prev_cfg.custom_theme != new_cfg.custom_theme
+            || prev_cfg.anchor_mode != new_cfg.anchor_mode;
+
         if let Ok(mut cfg_guard) = app.config.lock() {
             *cfg_guard = new_cfg.clone();
+        }
+        if appearance_changed {
+            app.theme_seq.fetch_add(1, Ordering::SeqCst);
+            let _ = app.proxy.send_event(WinAction::ApplyWindowTheme);
         }
         let _ = req.respond(json_response(200, &new_cfg));
         return;
@@ -906,6 +956,51 @@ fn handle_request(app: Arc<SharedApp>, mut req: Request) {
             }
             Err(err) => {
                 let _ = req.respond(error_response(500, err));
+            }
+        }
+        return;
+    }
+
+    if path == "/api/vault/export_encrypted" && method == Method::Get {
+        match app.vault.export_encrypted_vault() {
+            Ok(bundle_bytes) => {
+                let disp = Header::from_bytes(
+                    &b"Content-Disposition"[..],
+                    &b"attachment; filename=\"rusty-clips-backup.rcvault\""[..],
+                )
+                .unwrap();
+                let _ = req.respond(bytes_response(
+                    200,
+                    b"application/json; charset=utf-8",
+                    bundle_bytes,
+                    vec![disp],
+                ));
+            }
+            Err(err) => {
+                let _ = req.respond(error_response(500, err));
+            }
+        }
+        return;
+    }
+
+    if path == "/api/vault/import_encrypted" && method == Method::Post {
+        let mut buf = Vec::new();
+        let _ = req.as_reader().take(16 * 1024 * 1024).read_to_end(&mut buf);
+        let max_items = app.config.lock().map(|c| c.max_items).unwrap_or(500);
+        match app.vault.import_encrypted_vault(&buf, max_items) {
+            Ok((clips_imported, snippets_imported)) => {
+                app.bump_latest_seq();
+                let _ = req.respond(json_response(
+                    200,
+                    &serde_json::json!({
+                        "ok": true,
+                        "clips_imported": clips_imported,
+                        "snippets_imported": snippets_imported,
+                    }),
+                ));
+            }
+            Err(err) => {
+                let _ = req.respond(error_response(400, err));
             }
         }
         return;
@@ -1358,6 +1453,7 @@ fn extract_plain_text(payload: &ClipPayload) -> Option<String> {
 
 fn anchor_mode_str(mode: AnchorMode) -> &'static str {
     match mode {
+        AnchorMode::Center => "center",
         AnchorMode::Cursor => "cursor",
         AnchorMode::BottomRight => "bottom_right",
     }

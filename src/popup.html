@@ -8,22 +8,28 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #0c0d11;
-    --panel-left: #0f1015;
-    --panel-right: #0b0c10;
-    --surface: #15161e;
-    --card-hover: #1b1c26;
-    --border: rgba(255, 255, 255, 0.09);
-    --border-soft: rgba(255, 255, 255, 0.055);
-    --text: #f3f4f6;
-    --text-2: #d1d5db;
-    --muted: #8e92a2;
-    --dim: #626678;
+    --bg: rgba(32, 34, 38, 0.78);
+    --head-bg: rgba(24, 26, 30, 0.84);
+    --panel-left: rgba(26, 28, 31, 0.82);
+    --panel-right: rgba(22, 24, 28, 0.80);
+    --surface: rgba(42, 44, 49, 0.86);
+    --card-hover: rgba(53, 55, 59, 0.88);
+    --border: rgba(255, 255, 255, 0.14);
+    --border-soft: rgba(255, 255, 255, 0.08);
+    --text: #E6E8EB;
+    --text-2: #C9CDD4;
+    --muted: #ADB2B8;
+    --dim: #80858C;
 
-    --orange: #ff6b22;
-    --orange-hi: #ff8a4c;
-    --orange-soft: rgba(255, 107, 34, 0.14);
-    --orange-border: rgba(255, 107, 34, 0.60);
+    --accent: #7CC4B8;
+    --accent-hi: #9CD8CE;
+    --accent-fg: #0B2621;
+    --accent-soft: rgba(124, 196, 184, 0.16);
+    --accent-border: rgba(124, 196, 184, 0.56);
+    --orange: var(--accent);
+    --orange-hi: var(--accent-hi);
+    --orange-soft: var(--accent-soft);
+    --orange-border: var(--accent-border);
 
     --danger: #f04a4a;
 
@@ -34,7 +40,7 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
     width: 100%; height: 100%; overflow: hidden;
-    background: var(--bg); color: var(--text);
+    background: transparent; color: var(--text);
     font-family: var(--font-ui); font-size: 12px;
     -webkit-font-smoothing: antialiased; user-select: none;
   }
@@ -58,11 +64,11 @@
   .shell {
     height: 100%; display: flex; flex-direction: column;
     border-radius: 14px; overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.11);
+    border: 1px solid var(--border);
     background:
-      radial-gradient(ellipse 360px 90px at 14% 0%, rgba(255, 107, 34, 0.08), transparent 72%),
+      radial-gradient(ellipse 360px 90px at 14% 0%, var(--accent-soft), transparent 72%),
       var(--bg);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
     animation: shellIn 0.14s cubic-bezier(.16, 1, .3, 1);
   }
 
@@ -71,16 +77,16 @@
     flex-shrink: 0; height: 40px; padding: 0 10px 0 12px;
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
     border-bottom: 1px solid var(--border-soft);
-    background: rgba(15, 16, 22, 0.92);
+    background: var(--head-bg);
   }
   .brand { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
   .brand-mark {
     width: 21px; height: 21px; border-radius: 6px; flex-shrink: 0;
-    background: linear-gradient(180deg, #ff7e38 0%, #ed5411 100%);
-    color: #0c0d11; display: grid; place-items: center;
-    box-shadow: 0 2px 10px rgba(255, 107, 34, 0.28);
+    background: linear-gradient(180deg, var(--accent-hi) 0%, var(--accent) 100%);
+    color: var(--accent-fg); display: grid; place-items: center;
+    box-shadow: 0 2px 10px var(--accent-soft);
   }
-  .brand-name { font-size: 13px; font-weight: 700; letter-spacing: -0.02em; color: #fff; }
+  .brand-name { font-size: 13px; font-weight: 700; letter-spacing: -0.02em; color: var(--text); }
   .status-chip {
     display: inline-flex; align-items: center;
     padding: 1.5px 6px; border-radius: 99px;
@@ -88,7 +94,7 @@
     border: 1px solid var(--border); background: var(--surface); color: var(--muted);
   }
   .status-chip.paused { color: #f6cc84; border-color: rgba(229, 163, 68, 0.42); background: rgba(229, 163, 68, 0.12); }
-  .status-chip.queue { color: #ffb98a; border-color: rgba(255, 107, 34, 0.45); background: var(--orange-soft); cursor: pointer; }
+  .status-chip.queue { color: var(--accent-hi); border-color: var(--accent-border); background: var(--accent-soft); cursor: pointer; }
 
   .search-box {
     flex: 1; max-width: 380px; height: 28px; padding: 0 7px 0 9px; border-radius: 7px;
@@ -97,8 +103,8 @@
     transition: border-color 0.12s, box-shadow 0.12s;
   }
   .search-box:focus-within {
-    border-color: rgba(255, 107, 34, 0.55);
-    box-shadow: 0 0 0 2px rgba(255, 107, 34, 0.10);
+    border-color: var(--accent-border);
+    box-shadow: 0 0 0 2px var(--accent-soft);
   }
   .search-ico { color: var(--muted); flex-shrink: 0; }
   .search-box input {
@@ -112,10 +118,10 @@
     display: none; place-items: center; cursor: pointer; flex-shrink: 0;
   }
   .search-clear.show { display: grid; }
-  .search-clear:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+  .search-clear:hover { background: rgba(255, 255, 255, 0.12); color: var(--text); }
   .ctrlf-kbd {
     font-size: 9.5px; font-weight: 600; color: var(--muted);
-    background: #1d1e27; border: 1px solid var(--border);
+    background: rgba(0, 0, 0, 0.24); border: 1px solid var(--border);
     padding: 1.5px 5.5px; border-radius: 4px; flex-shrink: 0; cursor: pointer;
   }
 
@@ -125,15 +131,15 @@
     background: transparent; color: var(--muted); display: grid; place-items: center;
     cursor: pointer; transition: all 0.11s;
   }
-  .head-btn:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
-  .head-btn.active { color: var(--orange-hi); background: var(--orange-soft); border-color: rgba(255, 107, 34, 0.38); }
+  .head-btn:hover { background: rgba(255, 255, 255, 0.08); color: var(--text); }
+  .head-btn.active { color: var(--accent-hi); background: var(--accent-soft); border-color: var(--accent-border); }
   .head-sep { width: 1px; height: 14px; background: var(--border); margin: 0 2px; }
 
   /* ── Slim Filter Bar ── */
   .filter-bar {
     flex-shrink: 0; padding: 6px 12px;
     border-bottom: 1px solid var(--border-soft);
-    background: rgba(13, 14, 19, 0.72);
+    background: var(--head-bg);
     display: flex; align-items: center; gap: 4px;
     overflow-x: auto; scrollbar-width: none;
   }
@@ -145,10 +151,10 @@
     cursor: pointer; white-space: nowrap; flex-shrink: 0;
     transition: all 0.11s;
   }
-  .f-pill:hover { color: #fff; background: var(--card-hover); border-color: var(--border); }
+  .f-pill:hover { color: var(--text); background: var(--card-hover); border-color: var(--border); }
   .f-pill.active {
-    background: var(--orange); border-color: var(--orange); color: #fff;
-    box-shadow: 0 2px 10px rgba(255, 107, 34, 0.25);
+    background: var(--accent); border-color: var(--accent); color: var(--accent-fg);
+    box-shadow: 0 2px 10px var(--accent-soft);
   }
 
   /* ── Split Main Area (Left Board + Right Preview Panel) ── */
@@ -181,10 +187,10 @@
     display: flex; align-items: center; gap: 8.5px;
     cursor: pointer; transition: background 0.1s, border-color 0.1s;
   }
-  .row-card:hover { background: rgba(255, 255, 255, 0.045); }
+  .row-card:hover { background: rgba(255, 255, 255, 0.055); }
   .row-card.active {
-    background: linear-gradient(135deg, rgba(255, 107, 34, 0.15) 0%, rgba(255, 107, 34, 0.05) 100%);
-    border-color: var(--orange-border);
+    background: linear-gradient(135deg, var(--accent-soft) 0%, rgba(255, 255, 255, 0.02) 100%);
+    border-color: var(--accent-border);
   }
 
   .row-ico {
@@ -236,12 +242,12 @@
   .pv-stage {
     border-radius: 10px; overflow: hidden;
     border: 1px solid var(--border);
-    background: #121319;
+    background: var(--surface);
     display: flex; flex-direction: column;
   }
   .pv-media-box {
     width: 100%; max-height: 176px; min-height: 112px;
-    background: #0a0b0f;
+    background: rgba(0, 0, 0, 0.28);
     display: grid; place-items: center; overflow: hidden;
   }
   .pv-media-box.checker {
@@ -298,7 +304,79 @@
     background: var(--surface); color: var(--text-2);
     font-family: var(--font-mono); font-size: 10px; cursor: pointer;
   }
-  .c-chip:hover { border-color: var(--orange-border); color: #fff; }
+  .c-chip:hover { border-color: var(--accent-border); color: var(--text); }
+  .pal-strip {
+    padding: 7px 10px 9px; border-top: 1px solid var(--border-soft);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .pal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 10px; color: var(--muted); font-weight: 600; }
+  .pal-swatches { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+  .pal-sw {
+    border: 1px solid var(--border); border-radius: 6px; height: 24px; cursor: pointer;
+    position: relative; transition: transform 0.1s;
+  }
+  .pal-sw:hover { transform: translateY(-1px); border-color: var(--text); }
+
+  /* Theme & Transparency Popover + Command Palette */
+  .theme-pop {
+    position: fixed; top: 44px; right: 12px; z-index: 92; width: 312px;
+    background: rgba(24, 26, 31, 0.96); backdrop-filter: blur(18px);
+    border: 1px solid var(--border); border-radius: 11px; padding: 11px 12px;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72);
+    display: none; flex-direction: column; gap: 9px;
+    animation: popIn 0.11s cubic-bezier(.16, 1, .3, 1);
+  }
+  .theme-pop.open { display: flex; }
+  .tp-title { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--text); }
+  .tp-lbl { font-size: 9.8px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim); margin-bottom: 4px; }
+  .tp-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .tp-chip {
+    padding: 4px 5px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text-2); font-size: 10px; font-weight: 600;
+    cursor: pointer; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .tp-chip:hover { border-color: var(--accent-border); color: var(--text); }
+  .tp-chip.active { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .tp-seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .tp-seg3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .tp-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .tp-slider { flex: 1; accent-color: var(--accent); cursor: pointer; }
+  .tp-pal-dots { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+  .tp-dot {
+    width: 19px; height: 19px; border-radius: 99px; border: 1.5px solid rgba(255, 255, 255, 0.25);
+    cursor: pointer; transition: transform 0.1s;
+  }
+  .tp-dot:hover { transform: scale(1.14); border-color: #fff; }
+  .custom-pickers { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+  .cp-item {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    font-size: 9px; color: var(--muted); font-family: var(--font-mono);
+  }
+  .cp-item input[type="color"] {
+    width: 100%; height: 22px; padding: 0; border: 1px solid var(--border);
+    border-radius: 5px; background: transparent; cursor: pointer;
+  }
+
+  .cmd-bg {
+    position: fixed; inset: 0; z-index: 95; background: rgba(0, 0, 0, 0.56);
+    backdrop-filter: blur(6px); display: none; justify-content: center; align-items: flex-start; padding-top: 38px;
+  }
+  .cmd-bg.open { display: flex; }
+  .cmd-box {
+    width: min(460px, 92vw); max-height: 365px; background: rgba(24, 26, 31, 0.97);
+    border: 1px solid var(--accent-border); border-radius: 11px; overflow: hidden;
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.78); display: flex; flex-direction: column;
+  }
+  .cmd-in { display: flex; align-items: center; gap: 8px; padding: 9px 11px; border-bottom: 1px solid var(--border); }
+  .cmd-in input { flex: 1; background: transparent; border: none; outline: none; color: var(--text); font-size: 12.2px; }
+  .cmd-list { overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+  .cmd-it {
+    padding: 6px 9px; border-radius: 7px; border: 1px solid transparent; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .cmd-it:hover, .cmd-it.active { background: var(--accent-soft); border-color: var(--accent-border); }
+  .cmd-it-t { font-size: 11.4px; font-weight: 600; color: var(--text); }
+  .cmd-it-s { font-size: 10px; color: var(--muted); }
 
   .pv-files-list {
     padding: 8px 10px; display: flex; flex-direction: column; gap: 5px;
@@ -319,7 +397,7 @@
   /* Raycast-style Information Table */
   .info-card {
     border-radius: 10px; border: 1px solid var(--border);
-    background: rgba(18, 19, 25, 0.72); overflow: hidden; flex-shrink: 0;
+    background: var(--surface); overflow: hidden; flex-shrink: 0;
   }
   .info-hdr {
     padding: 6px 11px; font-size: 10.2px; font-weight: 700; color: var(--muted);
@@ -375,7 +453,7 @@
   .foot {
     flex-shrink: 0; height: 38px; padding: 0 10px 0 11px;
     border-top: 1px solid var(--border-soft);
-    background: #101116;
+    background: var(--head-bg);
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
   }
   .foot-left { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; }
@@ -385,39 +463,39 @@
     font-size: 10.5px; font-weight: 500; cursor: pointer; white-space: nowrap;
     padding: 3px 5px; border-radius: 5px;
   }
-  .fh-btn:hover { background: rgba(255, 255, 255, 0.06); color: #fff; }
+  .fh-btn:hover { background: rgba(255, 255, 255, 0.06); color: var(--text); }
   .fh-sep { width: 1px; height: 12px; background: var(--border); flex-shrink: 0; }
   .slot-kbd {
     min-width: 17px; height: 17px; padding: 0 4px; border-radius: 4px;
-    background: var(--orange); color: #fff;
+    background: var(--accent); color: var(--accent-fg);
     font-family: var(--font-mono); font-size: 9.5px; font-weight: 700;
     display: inline-grid; place-items: center;
   }
   .kbd-pill {
     font-family: var(--font-mono); font-size: 9.2px; font-weight: 600;
     padding: 1.5px 5px; border-radius: 4px;
-    background: #1b1c24; border: 1px solid var(--border); color: var(--text-2);
+    background: var(--surface); border: 1px solid var(--border); color: var(--text-2);
   }
 
   .foot-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
   .paste-cta {
     height: 25px; padding: 0 10px; border-radius: 6px;
-    border: 1px solid rgba(255, 160, 96, 0.42);
-    background: linear-gradient(180deg, #ff7e38 0%, #ed5411 100%);
-    color: #fff; font-size: 11px; font-weight: 700;
+    border: 1px solid var(--accent-border);
+    background: linear-gradient(180deg, var(--accent-hi) 0%, var(--accent) 100%);
+    color: var(--accent-fg); font-size: 11px; font-weight: 700;
     display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
-    box-shadow: 0 3px 12px rgba(255, 107, 34, 0.25);
+    box-shadow: 0 3px 12px var(--accent-soft);
   }
   .paste-cta:hover { filter: brightness(1.07); }
   .paste-cta .cta-kbd {
     font-family: var(--font-mono); font-size: 9.5px; opacity: 0.9;
-    padding: 0 4px; border-radius: 3px; background: rgba(0, 0, 0, 0.22);
+    padding: 0 4px; border-radius: 3px; background: rgba(0, 0, 0, 0.18);
   }
   .foot-more {
     width: 24px; height: 24px; border-radius: 6px; border: 1px solid transparent;
     background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer;
   }
-  .foot-more:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
+  .foot-more:hover { background: rgba(255, 255, 255, 0.07); color: var(--text); }
   .hidden { display: none !important; }
 </style>
 </head>
@@ -443,6 +521,9 @@
     </div>
 
     <div class="head-right">
+      <button class="head-btn" id="btnThemePop" type="button" title="Themes, Opacity &amp; Custom Palette (Ctrl+T)" onclick="toggleThemePop(event)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+      </button>
       <button class="head-btn active" id="btnTogglePreview" type="button" title="Toggle Side Preview Panel (Ctrl+P)" onclick="togglePreviewPane()">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="11" y1="3" x2="11" y2="21"/></svg>
       </button>
@@ -495,6 +576,10 @@
       </button>
     </div>
     <div class="foot-right">
+      <button class="fh-btn" type="button" title="Command Palette (Ctrl+K)" onclick="openCmdPalette()">
+        <span>Actions</span>
+        <span class="kbd-pill">Ctrl+K</span>
+      </button>
       <button class="paste-cta" type="button" onclick="pasteActive(false)">
         <span id="pasteTargetLbl">Paste</span>
         <span class="cta-kbd">↵</span>
@@ -508,6 +593,66 @@
 
 <div class="ctx-menu" id="ctxMenu" onclick="event.stopPropagation()"></div>
 
+<div class="theme-pop" id="themePop" onclick="event.stopPropagation()">
+  <div class="tp-title">
+    <span>Theme, Glass &amp; Palettes</span>
+    <span class="kbd-pill" id="tpOpacityBadge">78%</span>
+  </div>
+  <div>
+    <div class="tp-lbl">Presets (RustyFiles / T3 Code / Custom)</div>
+    <div class="tp-grid" id="tpThemeGrid"></div>
+  </div>
+  <div>
+    <div class="tp-lbl">Surface &amp; Transparency</div>
+    <div class="tp-seg">
+      <button class="tp-chip" id="tpModeTrans" type="button" onclick="setSurfaceMode('transparent')">Transparent</button>
+      <button class="tp-chip" id="tpModeOpaque" type="button" onclick="setSurfaceMode('opaque')">Opaque</button>
+    </div>
+    <div class="tp-row" style="margin-top:6px">
+      <input class="tp-slider" id="tpOpacityRange" type="range" min="35" max="100" value="78" oninput="previewOpacitySlider(this.value)" onchange="commitOpacitySlider(this.value)" />
+    </div>
+    <div class="tp-grid" style="margin-top:5px">
+      <button class="tp-chip" id="tpMatMicaAlt" type="button" onclick="setBackdropMat('mica_alt')">Mica Alt</button>
+      <button class="tp-chip" id="tpMatAcrylic" type="button" onclick="setBackdropMat('acrylic')">Acrylic</button>
+      <button class="tp-chip" id="tpMatMica" type="button" onclick="setBackdropMat('mica')">Mica</button>
+      <button class="tp-chip" id="tpMatSolid" type="button" onclick="setBackdropMat('solid')">Solid</button>
+    </div>
+  </div>
+  <div>
+    <div class="tp-lbl">Quick Color Palettes (Applies to Custom)</div>
+    <div class="tp-pal-dots" id="tpPalDots"></div>
+  </div>
+  <div>
+    <div class="tp-lbl">Edit Custom Theme Live</div>
+    <div class="custom-pickers">
+      <label class="cp-item"><span>Win</span><input type="color" id="cpWin" oninput="onCustomColorEdit()" /></label>
+      <label class="cp-item"><span>Panel</span><input type="color" id="cpPanel" oninput="onCustomColorEdit()" /></label>
+      <label class="cp-item"><span>Card</span><input type="color" id="cpCard" oninput="onCustomColorEdit()" /></label>
+      <label class="cp-item"><span>Accent</span><input type="color" id="cpAccent" oninput="onCustomColorEdit()" /></label>
+      <label class="cp-item"><span>Text</span><input type="color" id="cpText" oninput="onCustomColorEdit()" /></label>
+    </div>
+  </div>
+  <div>
+    <div class="tp-lbl">Window Position</div>
+    <div class="tp-seg3">
+      <button class="tp-chip" id="tpAncCenter" type="button" onclick="setAnchorQuick('center')">Center</button>
+      <button class="tp-chip" id="tpAncCursor" type="button" onclick="setAnchorQuick('cursor')">Cursor</button>
+      <button class="tp-chip" id="tpAncBR" type="button" onclick="setAnchorQuick('bottom_right')">Corner</button>
+    </div>
+  </div>
+</div>
+
+<div class="cmd-bg" id="cmdModal" onclick="if(event.target===this) closeCmdPalette()">
+  <div class="cmd-box">
+    <div class="cmd-in">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="cmdInput" type="text" dir="auto" placeholder="Run command (theme, opacity, center, queue)..." oninput="onCmdInput()" />
+      <span class="kbd-pill">Esc</span>
+    </div>
+    <div class="cmd-list" id="cmdList"></div>
+  </div>
+</div>
+
 <script>
 let curFilter = 'all';
 let curItems = [];
@@ -515,10 +660,120 @@ let activeIdx = 0;
 let appState = null;
 let lastOpenSeq = null;
 let lastLatestSeq = null;
+let lastThemeSeq = null;
 let searchDebounce = null;
 let ctxTargetId = null;
 let showPreviewPane = true;
+let themePopOpen = false;
+let cmdIdx = 0;
+let cmdEntries = [];
 const detailCache = new Map();
+
+const THEME_DEFS = {
+  'graphite':        { name: 'Graphite',   sub: 'RustyFiles', win: '#202226', panel: '#1A1C1F', card: '#2A2C31', accent: '#7CC4B8', hi: '#9CD8CE', fg: '#0B2621', text: '#E6E8EB', muted: '#ADB2B8', dim: '#80858C' },
+  't3-glass':        { name: 'T3 Glass',   sub: 'T3 Code',    win: '#101218', panel: '#0B0D12', card: '#191C24', accent: '#5EA1FF', hi: '#8DBDFF', fg: '#07162E', text: '#F4F6FA', muted: '#B4BCD0', dim: '#7D859B' },
+  'obsidian-orange': { name: 'Obsidian',   sub: 'Molten',     win: '#09090B', panel: '#0E0F14', card: '#16171F', accent: '#FF6B22', hi: '#FF944D', fg: '#FFFFFF', text: '#F5F5F7', muted: '#9292A4', dim: '#626678' },
+  'carbon':          { name: 'Carbon',     sub: 'RustyFiles', win: '#1C1C1C', panel: '#171717', card: '#252525', accent: '#A3D96B', hi: '#BCE68E', fg: '#162409', text: '#E8E8E8', muted: '#AEAEAE', dim: '#7C7C7C' },
+  'charcoal':        { name: 'Charcoal',   sub: 'RustyFiles', win: '#1B1C1F', panel: '#161719', card: '#232428', accent: '#F0A64A', hi: '#F7C07A', fg: '#261604', text: '#E8E6E3', muted: '#B0ADA8', dim: '#7D7B77' },
+  'deep-tide':       { name: 'Deep Tide',  sub: 'RustyFiles', win: '#0E1A24', panel: '#0B141C', card: '#152633', accent: '#3DD6C6', hi: '#72E3D7', fg: '#042420', text: '#E4EEF3', muted: '#A9BFCC', dim: '#6E8796' },
+  'ink':             { name: 'Ink',        sub: 'RustyFiles', win: '#12151C', panel: '#0E1117', card: '#1A1F29', accent: '#6E9BFF', hi: '#9BB8FF', fg: '#08183A', text: '#E3E8F2', muted: '#A6B0C3', dim: '#6F7A91' }
+};
+const QUICK_PALETTES = [
+  { name: 'Graphite Teal', accent: '#7CC4B8' },
+  { name: 'T3 Ice Blue',   accent: '#5EA1FF' },
+  { name: 'Molten Orange', accent: '#FF6B22' },
+  { name: 'Carbon Lime',   accent: '#A3D96B' },
+  { name: 'Warm Amber',    accent: '#F0A64A' },
+  { name: 'Deep Tide',     accent: '#3DD6C6' },
+  { name: 'Ink Cobalt',    accent: '#6E9BFF' },
+  { name: 'Synth Violet',  accent: '#A78BFA' },
+  { name: 'Rose Coral',    accent: '#FB7185' }
+];
+function hexRgbParts(hex) {
+  const m = String(hex || '').trim().match(/^#?([0-9a-f]{6})$/i);
+  if (!m) return [32, 34, 38];
+  const n = parseInt(m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function hexAlpha(hex, a) {
+  const [r, g, b] = hexRgbParts(hex);
+  return `rgba(${r},${g},${b},${a})`;
+}
+function contrastForHex(hex) {
+  const [r, g, b] = hexRgbParts(hex);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.56 ? '#0C0D11' : '#FFFFFF';
+}
+function shadeHex(hex, amt) {
+  const [r, g, b] = hexRgbParts(hex);
+  const f = v => Math.max(0, Math.min(255, Math.round(v + amt * 255)));
+  return '#' + [f(r), f(g), f(b)].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+function buildColorPalette(hex) {
+  const base = hexToRgbHsl(hex);
+  if (!base) return [];
+  const hslStr = (h, s, l) => {
+    h = ((h % 360) + 360) % 360;
+    s = Math.max(0, Math.min(100, s)) / 100;
+    l = Math.max(0, Math.min(100, l)) / 100;
+    const k = n => (n + h / 30) % 12;
+    const a = s * Math.min(l, 1 - l);
+    const f = n => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))));
+    return '#' + [f(0), f(8), f(4)].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+  };
+  const m = base.hsl.match(/\d+/g) || [0, 50, 50];
+  const h = Number(m[0]), s = Number(m[1]), l = Number(m[2]);
+  return [
+    { label: 'Tint +28', hex: hslStr(h, s, l + 28) },
+    { label: 'Tint +14', hex: hslStr(h, s, l + 14) },
+    { label: 'Base',     hex: base.hex },
+    { label: 'Shade -16', hex: hslStr(h, s, l - 16) },
+    { label: 'Shade -32', hex: hslStr(h, s, l - 32) },
+    { label: 'Complement', hex: hslStr(h + 180, s, l) }
+  ];
+}
+function applyThemeFromState(s) {
+  if (!s) return;
+  const ct = s.custom_theme || {};
+  const preset = s.theme === 'custom'
+    ? {
+        win: ct.window_bg || '#202226',
+        panel: ct.content_bg || '#1A1C1F',
+        card: ct.card_bg || '#2A2C31',
+        accent: ct.accent || '#7CC4B8',
+        hi: shadeHex(ct.accent || '#7CC4B8', 0.14),
+        fg: contrastForHex(ct.accent || '#7CC4B8'),
+        text: ct.text || '#E6E8EB',
+        muted: '#ADB2B8',
+        dim: '#80858C'
+      }
+    : (THEME_DEFS[s.theme] || THEME_DEFS['graphite']);
+  const opaque = s.surface_mode === 'opaque';
+  const raw = Math.max(0.35, Math.min(1, Number(s.surface_opacity || 78) / 100));
+  const aWin = opaque ? 1 : raw;
+  const aPanel = opaque ? 1 : Math.min(0.95, raw + 0.06);
+  const aCard = opaque ? 1 : Math.min(0.97, raw + 0.10);
+  const st = document.documentElement.style;
+  st.setProperty('--bg', hexAlpha(preset.win, aWin));
+  st.setProperty('--head-bg', hexAlpha(preset.panel, Math.min(1, aPanel + 0.04)));
+  st.setProperty('--panel-left', hexAlpha(preset.panel, aPanel));
+  st.setProperty('--panel-right', hexAlpha(preset.win, aPanel));
+  st.setProperty('--surface', hexAlpha(preset.card, aCard));
+  st.setProperty('--card-hover', hexAlpha(shadeHex(preset.card, 0.06), aCard));
+  st.setProperty('--text', preset.text);
+  st.setProperty('--muted', preset.muted);
+  st.setProperty('--dim', preset.dim);
+  st.setProperty('--accent', preset.accent);
+  st.setProperty('--accent-hi', preset.hi);
+  st.setProperty('--accent-fg', preset.fg);
+  st.setProperty('--accent-soft', hexAlpha(preset.accent, 0.16));
+  st.setProperty('--accent-border', hexAlpha(preset.accent, 0.56));
+  if (s.theme === 'custom' && ct.border) {
+    st.setProperty('--border', hexAlpha(ct.border, 0.72));
+  } else {
+    st.setProperty('--border', 'rgba(255, 255, 255, 0.14)');
+  }
+  syncThemePopUi(s);
+}
 
 const listWrap = document.getElementById('listWrap');
 const previewPane = document.getElementById('previewPane');
@@ -647,10 +902,11 @@ window.addEventListener('focus', () => {
   }).catch(() => {});
 });
 
-document.addEventListener('click', () => closeCtxMenu());
+document.addEventListener('click', () => { closeCtxMenu(); closeThemePop(); });
 
 function updateHeaderUi(s) {
   if (!s) return;
+  applyThemeFromState(s);
   const paused = !!s.monitoring_paused;
   const qMode = !!s.queue_mode;
   const qLen = Number(s.queue_len || 0);
@@ -667,12 +923,22 @@ function updateHeaderUi(s) {
 async function refreshStateOnly() {
   const s = await api('/api/state');
   appState = s;
-  updateHeaderUi(s);
-
   const openSeqChanged = lastOpenSeq !== null && s.popup_open_seq !== lastOpenSeq;
   const latestChanged = lastLatestSeq !== null && s.latest_seq !== lastLatestSeq;
+  const themeChanged = lastThemeSeq === null || s.theme_seq !== lastThemeSeq;
   lastOpenSeq = s.popup_open_seq ?? null;
   lastLatestSeq = s.latest_seq ?? null;
+  lastThemeSeq = s.theme_seq ?? null;
+  if (themeChanged || openSeqChanged) updateHeaderUi(s);
+  else {
+    document.getElementById('btnPinWin').classList.toggle('active', !!s.popup_pinned);
+    document.getElementById('pasteTargetLbl').textContent = s.target_app ? `Paste to ${s.target_app}` : 'Paste';
+    document.getElementById('pausedChip').classList.toggle('hidden', !s.monitoring_paused);
+    const qLen = Number(s.queue_len || 0);
+    const qChip = document.getElementById('queueChip');
+    qChip.classList.toggle('hidden', !(s.queue_mode || qLen > 0));
+    qChip.textContent = qLen > 0 ? `QUEUE ${qLen}` : 'QUEUE ON';
+  }
 
   if (openSeqChanged) {
     activeIdx = 0;
@@ -925,6 +1191,10 @@ function renderPreviewPane() {
   } else if (meta.kind === 'color' && d.color_hex) {
     const c = hexToRgbHsl(d.color_hex);
     if (c) {
+      const pal = buildColorPalette(c.hex);
+      const swHtml = pal.map(p =>
+        `<button class="pal-sw" style="background:${esc(p.hex)}" type="button" title="${esc(p.label)}: ${esc(p.hex)} (click to copy)" onclick="copyText('${esc(p.hex)}')"></button>`
+      ).join('');
       stageHtml = `
         <div class="pv-stage">
           <div class="pv-color-hero" style="background:${esc(c.hex)};color:${c.fg}">${esc(c.hex)}</div>
@@ -932,6 +1202,13 @@ function renderPreviewPane() {
             <button class="c-chip" type="button" onclick="copyText('${esc(c.hex)}')">${esc(c.hex)}</button>
             <button class="c-chip" type="button" onclick="copyText('${esc(c.rgb)}')">${esc(c.rgb)}</button>
             <button class="c-chip" type="button" onclick="copyText('${esc(c.hsl)}')">${esc(c.hsl)}</button>
+          </div>
+          <div class="pal-strip">
+            <div class="pal-head">
+              <span>Color Palette</span>
+              <button class="c-chip" type="button" onclick="useColorAsCustomAccent('${esc(c.hex)}')">Use as Custom Accent</button>
+            </div>
+            <div class="pal-swatches">${swHtml}</div>
           </div>
         </div>`;
     }
@@ -1190,15 +1467,176 @@ function openStudio() {
 }
 
 function hidePopup() {
+  closeThemePop();
+  closeCmdPalette();
   api('/api/win', 'POST', { action: 'popup_hide' }).catch(() => {});
+}
+
+// ── Live Theme, Transparency, Palettes & Command Palette ──
+function toggleThemePop(ev) {
+  ev.stopPropagation();
+  closeCtxMenu();
+  themePopOpen = !themePopOpen;
+  document.getElementById('themePop').classList.toggle('open', themePopOpen);
+  document.getElementById('btnThemePop').classList.toggle('active', themePopOpen);
+  if (themePopOpen && appState) syncThemePopUi(appState);
+}
+function closeThemePop() {
+  if (!themePopOpen) return;
+  themePopOpen = false;
+  document.getElementById('themePop').classList.remove('open');
+  document.getElementById('btnThemePop').classList.remove('active');
+}
+function syncThemePopUi(s) {
+  if (!s) return;
+  const grid = document.getElementById('tpThemeGrid');
+  if (grid) {
+    const keys = [...Object.keys(THEME_DEFS), 'custom'];
+    grid.innerHTML = keys.map(k => {
+      const label = k === 'custom' ? 'Custom' : THEME_DEFS[k].name;
+      return `<button class="tp-chip ${s.theme === k ? 'active' : ''}" type="button" onclick="setThemePreset('${k}')">${esc(label)}</button>`;
+    }).join('');
+  }
+  const dots = document.getElementById('tpPalDots');
+  if (dots && !dots.children.length) {
+    dots.innerHTML = QUICK_PALETTES.map(p =>
+      `<button class="tp-dot" type="button" style="background:${p.accent}" title="${esc(p.name)} (${p.accent})" onclick="useColorAsCustomAccent('${p.accent}')"></button>`
+    ).join('');
+  }
+  const isOp = s.surface_mode === 'opaque';
+  document.getElementById('tpModeTrans').classList.toggle('active', !isOp);
+  document.getElementById('tpModeOpaque').classList.toggle('active', isOp);
+  const op = Number(s.surface_opacity || 78);
+  document.getElementById('tpOpacityRange').value = String(op);
+  document.getElementById('tpOpacityBadge').textContent = isOp ? 'Opaque' : `${op}%`;
+  const mat = String(s.backdrop_material || 'mica_alt');
+  document.getElementById('tpMatMicaAlt').classList.toggle('active', mat === 'mica_alt');
+  document.getElementById('tpMatAcrylic').classList.toggle('active', mat === 'acrylic');
+  document.getElementById('tpMatMica').classList.toggle('active', mat === 'mica');
+  document.getElementById('tpMatSolid').classList.toggle('active', mat === 'solid');
+  const anc = String(s.anchor_mode || 'center');
+  document.getElementById('tpAncCenter').classList.toggle('active', anc === 'center');
+  document.getElementById('tpAncCursor').classList.toggle('active', anc === 'cursor');
+  document.getElementById('tpAncBR').classList.toggle('active', anc === 'bottom_right');
+
+  const ct = s.custom_theme || {};
+  document.getElementById('cpWin').value = ct.window_bg || '#202226';
+  document.getElementById('cpPanel').value = ct.content_bg || '#1A1C1F';
+  document.getElementById('cpCard').value = ct.card_bg || '#2A2C31';
+  document.getElementById('cpAccent').value = ct.accent || '#7CC4B8';
+  document.getElementById('cpText').value = ct.text || '#E6E8EB';
+}
+async function patchThemeConfig(patch) {
+  try {
+    const res = await api('/api/config', 'POST', patch);
+    if (res && appState) {
+      Object.assign(appState, res);
+      applyThemeFromState(appState);
+    }
+  } catch (e) {}
+}
+function setThemePreset(k) { patchThemeConfig({ theme: k }); }
+function setSurfaceMode(mode) { patchThemeConfig({ surface_mode: mode }); }
+function previewOpacitySlider(val) {
+  if (!appState) return;
+  appState.surface_opacity = Number(val);
+  appState.surface_mode = 'transparent';
+  applyThemeFromState(appState);
+}
+function commitOpacitySlider(val) { patchThemeConfig({ surface_mode: 'transparent', surface_opacity: Number(val) }); }
+function setBackdropMat(mat) { patchThemeConfig({ backdrop_material: mat }); }
+function setAnchorQuick(mode) { patchThemeConfig({ anchor_mode: mode }); }
+function useColorAsCustomAccent(hex) {
+  const ct = (appState && appState.custom_theme) ? { ...appState.custom_theme } : {
+    window_bg: '#202226', content_bg: '#1A1C1F', card_bg: '#2A2C31', accent: hex, text: '#E6E8EB', border: '#383B42'
+  };
+  ct.accent = hex;
+  patchThemeConfig({ theme: 'custom', custom_theme: ct });
+}
+let customPickTimer = null;
+function onCustomColorEdit() {
+  const ct = {
+    window_bg: document.getElementById('cpWin').value,
+    content_bg: document.getElementById('cpPanel').value,
+    card_bg: document.getElementById('cpCard').value,
+    accent: document.getElementById('cpAccent').value,
+    text: document.getElementById('cpText').value,
+    border: (appState && appState.custom_theme && appState.custom_theme.border) || '#383B42'
+  };
+  if (appState) { appState.theme = 'custom'; appState.custom_theme = ct; applyThemeFromState(appState); }
+  clearTimeout(customPickTimer);
+  customPickTimer = setTimeout(() => patchThemeConfig({ theme: 'custom', custom_theme: ct }), 140);
+}
+
+function getPopupCommands() {
+  const opaque = appState && appState.surface_mode === 'opaque';
+  const paused = appState && appState.monitoring_paused;
+  const qMode = appState && appState.queue_mode;
+  return [
+    { t: 'Theme: Graphite (RustyFiles Default)', s: 'Mica Alt · #7CC4B8 teal accent', k: 'Theme', run: () => setThemePreset('graphite') },
+    { t: 'Theme: T3 Glass (T3 Code)', s: 'Smoked glass · #5EA1FF accent', k: 'Theme', run: () => setThemePreset('t3-glass') },
+    { t: 'Theme: Obsidian Orange (Rusty Clips)', s: 'Pitch black · #FF6B22 molten', k: 'Theme', run: () => setThemePreset('obsidian-orange') },
+    { t: 'Theme: Carbon (RustyFiles)', s: '#1C1C1C · #A3D96B lime', k: 'Theme', run: () => setThemePreset('carbon') },
+    { t: 'Theme: Charcoal (RustyFiles)', s: '#1B1C1F · #F0A64A amber', k: 'Theme', run: () => setThemePreset('charcoal') },
+    { t: 'Theme: Deep Tide (RustyFiles)', s: '#0E1A24 · #3DD6C6 cyan', k: 'Theme', run: () => setThemePreset('deep-tide') },
+    { t: 'Theme: Ink (RustyFiles)', s: '#12151C · #6E9BFF cobalt', k: 'Theme', run: () => setThemePreset('ink') },
+    { t: 'Theme: Custom (Editable Anytime)', s: 'Open live custom theme color pickers', k: 'Custom', run: () => { setThemePreset('custom'); themePopOpen = true; document.getElementById('themePop').classList.add('open'); } },
+    { t: opaque ? 'Switch Surface to Transparent (Glass)' : 'Switch Surface to Opaque (Solid)', s: 'Toggle transparent DWM backdrop vs solid', k: 'Surface', run: () => setSurfaceMode(opaque ? 'transparent' : 'opaque') },
+    { t: 'Backdrop: Mica Alt (Windows 11)', s: 'Tabbed Mica material', k: 'DWM', run: () => setBackdropMat('mica_alt') },
+    { t: 'Backdrop: Acrylic Blur', s: 'Frosted translucent blur', k: 'DWM', run: () => setBackdropMat('acrylic') },
+    { t: 'Anchor: Lock Panel to Center', s: 'Always spawn centered on monitor', k: 'Layout', run: () => setAnchorQuick('center') },
+    { t: 'Anchor: Follow Active Cursor', s: 'Spawn beside text caret / mouse', k: 'Layout', run: () => setAnchorQuick('cursor') },
+    { t: qMode ? 'Turn Off Paste Queue Mode' : 'Turn On Paste Queue Mode', s: 'FIFO sequential multi-paste stack', k: 'Queue', run: () => toggleQueueMode() },
+    { t: 'Paste Next Queued Item', s: 'Send next queued clip (Ctrl+Shift+Q)', k: 'Queue', run: () => pasteNextQueue() },
+    { t: paused ? 'Resume Clipboard Monitoring' : 'Pause Clipboard Monitoring', s: 'Toggle encrypted vault capture', k: 'Privacy', run: () => togglePause() },
+    { t: 'Open Rusty Clips Studio', s: 'Full dashboard, vault backup & snippets', k: 'Window', run: () => openStudio() }
+  ];
+}
+function openCmdPalette() {
+  closeCtxMenu(); closeThemePop();
+  cmdIdx = 0;
+  document.getElementById('cmdModal').classList.add('open');
+  const inp = document.getElementById('cmdInput');
+  inp.value = '';
+  onCmdInput();
+  setTimeout(() => inp.focus(), 15);
+}
+function closeCmdPalette() {
+  document.getElementById('cmdModal').classList.remove('open');
+  focusSearch(false);
+}
+function onCmdInput() {
+  const q = (document.getElementById('cmdInput').value || '').trim().toLowerCase();
+  cmdEntries = getPopupCommands().filter(c => !q || c.t.toLowerCase().includes(q) || c.s.toLowerCase().includes(q) || c.k.toLowerCase().includes(q));
+  if (cmdIdx >= cmdEntries.length) cmdIdx = Math.max(0, cmdEntries.length - 1);
+  const el = document.getElementById('cmdList');
+  el.innerHTML = cmdEntries.length
+    ? cmdEntries.map((c, i) => `<div class="cmd-it ${i === cmdIdx ? 'active' : ''}" onclick="execCmdIdx(${i})"><div><div class="cmd-it-t">${esc(c.t)}</div><div class="cmd-it-s">${esc(c.s)}</div></div><span class="kbd-pill">${esc(c.k)}</span></div>`).join('')
+    : `<div class="empty-state" style="padding:18px"><div class="empty-sub">No matching commands</div></div>`;
+}
+function execCmdIdx(i) {
+  const c = cmdEntries[i];
+  closeCmdPalette();
+  if (c && c.run) c.run();
 }
 
 window.addEventListener('keydown', e => {
   const key = e.key;
+  const cmdOpen = document.getElementById('cmdModal').classList.contains('open');
+  if ((e.ctrlKey || e.metaKey) && key.toLowerCase() === 'k') { e.preventDefault(); cmdOpen ? closeCmdPalette() : openCmdPalette(); return; }
+  if ((e.ctrlKey || e.metaKey) && key.toLowerCase() === 't') { e.preventDefault(); toggleThemePop(e); return; }
+  if (cmdOpen) {
+    if (key === 'Escape') { e.preventDefault(); closeCmdPalette(); return; }
+    if (key === 'ArrowDown' && cmdEntries.length) { e.preventDefault(); cmdIdx = (cmdIdx + 1) % cmdEntries.length; onCmdInput(); return; }
+    if (key === 'ArrowUp' && cmdEntries.length) { e.preventDefault(); cmdIdx = (cmdIdx - 1 + cmdEntries.length) % cmdEntries.length; onCmdInput(); return; }
+    if (key === 'Enter' && cmdEntries[cmdIdx]) { e.preventDefault(); execCmdIdx(cmdIdx); return; }
+    return;
+  }
   if ((e.ctrlKey || e.metaKey) && key.toLowerCase() === 'f') { e.preventDefault(); focusSearch(true); return; }
   if ((e.ctrlKey || e.metaKey) && key.toLowerCase() === 'p') { e.preventDefault(); togglePreviewPane(); return; }
   if (key === 'Escape') {
     e.preventDefault();
+    if (themePopOpen) { closeThemePop(); return; }
     if (ctxMenu.classList.contains('open')) { closeCtxMenu(); return; }
     if (searchInput.value.trim().length > 0) { clearSearch(); return; }
     hidePopup();

@@ -148,6 +148,27 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
     hex::encode(hasher.finalize())
 }
 
+/// Compute lowercase hex-encoded RFC 2104 HMAC-SHA256 keyed by `key`.
+pub fn hmac_sha256_hex(key: &[u8; 32], bytes: &[u8]) -> String {
+    const BLOCK_SIZE: usize = 64;
+    let mut ipad = [0x36u8; BLOCK_SIZE];
+    let mut opad = [0x5cu8; BLOCK_SIZE];
+    for (i, &k) in key.iter().enumerate() {
+        ipad[i] ^= k;
+        opad[i] ^= k;
+    }
+
+    let mut inner = Sha256::new();
+    inner.update(ipad);
+    inner.update(bytes);
+    let inner_digest = inner.finalize();
+
+    let mut outer = Sha256::new();
+    outer.update(opad);
+    outer.update(inner_digest);
+    hex::encode(outer.finalize())
+}
+
 /// Semantic kind detected for a clipboard item.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -448,6 +469,7 @@ impl Vault {
         master_key: [u8; 32],
         enable_wal: bool,
     ) -> Result<Self, String> {
+        let _ = conn.execute_batch("PRAGMA secure_delete = ON;");
         if enable_wal {
             let _ = conn.execute_batch("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;");
         }
@@ -487,6 +509,11 @@ impl Vault {
                 updated_at TEXT NOT NULL,
                 data_nonce BLOB NOT NULL,
                 data_ct BLOB NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS app_state_enc (
+                k TEXT PRIMARY KEY,
+                nonce BLOB NOT NULL,
+                ct BLOB NOT NULL
             );
             ",
         )
@@ -667,20 +694,39 @@ impl Vault {
         input: NewClipInput,
         max_items: usize,
     ) -> Result<(ClipSummary, bool), String> {
+        self.insert_or_bump_inner(input, max_items, false)
+    }
+
+    fn insert_or_bump_inner(
+        &self,
+        input: NewClipInput,
+        max_items: usize,
+        already_keyed: bool,
+    ) -> Result<(ClipSummary, bool), String> {
         let mut inner = self.lock_inner()?;
         let now = now_utc_iso();
 
-        let effective_sha = if input.sha256.trim().is_empty() {
+        let raw_sha = if input.sha256.trim().is_empty() {
             fallback_payload_sha256(&input.payload)
         } else {
             input.sha256
+        };
+        let effective_sha = if already_keyed && !raw_sha.is_empty() {
+            raw_sha.clone()
+        } else {
+            hmac_sha256_hex(&inner.master_key, raw_sha.as_bytes())
         };
 
         if let Some(existing_id) = inner
             .ordered_ids
             .iter()
             .copied()
-            .find(|id| inner.items.get(id).is_some_and(|c| c.summary.sha256 == effective_sha))
+            .find(|id| {
+                inner
+                    .items
+                    .get(id)
+                    .is_some_and(|c| c.summary.sha256 == effective_sha || c.summary.sha256 == raw_sha)
+            })
         {
             let mut updated_entry = inner
                 .items
@@ -1161,7 +1207,8 @@ impl Vault {
             };
 
         let preview = make_preview(new_text, 160);
-        let sha256 = sha256_hex(new_text.as_bytes());
+        let raw_sha = sha256_hex(new_text.as_bytes());
+        let sha256 = hmac_sha256_hex(&inner.master_key, raw_sha.as_bytes());
         let byte_size = compute_payload_byte_size(&payload);
         let char_count = new_text.chars().count();
         let line_count = count_lines(new_text);
@@ -1699,6 +1746,182 @@ impl Vault {
         serde_json::to_string_pretty(&bundle)
             .map_err(|e| format!("failed to serialize vault export: {e}"))
     }
+
+    /// Persist Paste Queue item IDs encrypted with AES-256-GCM inside SQLite (`app_state_enc`).
+    pub fn save_encrypted_queue(&self, ids: &[i64]) -> Result<(), String> {
+        let inner = self.lock_inner()?;
+        let json = serde_json::to_vec(ids)
+            .map_err(|e| format!("failed to serialize paste queue: {e}"))?;
+        let (ct, nonce) = encrypt_bytes(&inner.master_key, &json)?;
+        inner
+            .conn
+            .execute(
+                "INSERT INTO app_state_enc (k, nonce, ct) VALUES ('paste_queue', ?1, ?2)
+                 ON CONFLICT(k) DO UPDATE SET nonce = excluded.nonce, ct = excluded.ct",
+                params![nonce.as_slice(), ct],
+            )
+            .map_err(|e| format!("failed to save encrypted paste queue: {e}"))?;
+        Ok(())
+    }
+
+    /// Load and decrypt persisted Paste Queue item IDs, omitting IDs no longer in the vault.
+    pub fn load_encrypted_queue(&self) -> Result<Vec<i64>, String> {
+        let inner = self.lock_inner()?;
+        let row: Option<(Vec<u8>, Vec<u8>)> = inner
+            .conn
+            .query_row(
+                "SELECT nonce, ct FROM app_state_enc WHERE k = 'paste_queue'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()
+            .map_err(|e| format!("failed to query encrypted paste queue: {e}"))?;
+        let Some((nonce_vec, ct)) = row else {
+            return Ok(Vec::new());
+        };
+        let nonce: [u8; 12] = nonce_vec
+            .try_into()
+            .map_err(|_| "invalid encrypted paste queue nonce length".to_string())?;
+        let plaintext = decrypt_bytes(&inner.master_key, &nonce, &ct)?;
+        let ids: Vec<i64> = serde_json::from_slice(&plaintext)
+            .map_err(|e| format!("failed to parse decrypted paste queue: {e}"))?;
+        Ok(ids
+            .into_iter()
+            .filter(|id| inner.items.contains_key(id))
+            .collect())
+    }
+
+    /// Export full vault (including PNG images & thumbnails) encrypted as a `.rcvault` AES-256-GCM bundle.
+    pub fn export_encrypted_vault(&self) -> Result<Vec<u8>, String> {
+        let inner = self.lock_inner()?;
+        let mut clips = Vec::with_capacity(inner.ordered_ids.len());
+        for &id in &inner.ordered_ids {
+            let Some(indexed) = inner.items.get(&id) else {
+                continue;
+            };
+            let payload = inner.load_payload_only(id)?.unwrap_or_default();
+            clips.push(VaultBackupEntry {
+                summary: indexed.summary.clone(),
+                payload,
+            });
+        }
+        let mut snippets: Vec<Snippet> = inner.snippets.values().cloned().collect();
+        snippets.sort_by_key(|s| s.id);
+        let bundle = VaultBackupBundle {
+            exported_at: now_utc_iso(),
+            clips,
+            snippets,
+        };
+        let raw = serde_json::to_vec(&bundle)
+            .map_err(|e| format!("failed to encode encrypted backup bundle: {e}"))?;
+        let (ct, nonce) = encrypt_bytes(&inner.master_key, &raw)?;
+        let envelope = EncryptedVaultEnvelope {
+            format: "rcvault-v1".to_string(),
+            cipher: "AES-256-GCM".to_string(),
+            key_scope: "Windows Credential Manager (RustyClips/MasterKey)".to_string(),
+            nonce_b64: base64::engine::general_purpose::STANDARD.encode(nonce),
+            ct_b64: base64::engine::general_purpose::STANDARD.encode(ct),
+        };
+        serde_json::to_vec_pretty(&envelope)
+            .map_err(|e| format!("failed to serialize encrypted vault envelope: {e}"))
+    }
+
+    /// Decrypt and import clips and snippets from a `.rcvault` encrypted backup bundle.
+    pub fn import_encrypted_vault(
+        &self,
+        raw_envelope: &[u8],
+        max_items: usize,
+    ) -> Result<(usize, usize), String> {
+        let envelope: EncryptedVaultEnvelope = serde_json::from_slice(raw_envelope)
+            .map_err(|e| format!("invalid .rcvault bundle header: {e}"))?;
+        if envelope.format != "rcvault-v1" {
+            return Err(format!("unsupported vault bundle format: {}", envelope.format));
+        }
+        let nonce_bytes = base64::engine::general_purpose::STANDARD
+            .decode(envelope.nonce_b64.trim())
+            .map_err(|_| "corrupted .rcvault nonce encoding".to_string())?;
+        let ct_bytes = base64::engine::general_purpose::STANDARD
+            .decode(envelope.ct_b64.trim())
+            .map_err(|_| "corrupted .rcvault ciphertext encoding".to_string())?;
+        let nonce: [u8; 12] = nonce_bytes
+            .try_into()
+            .map_err(|_| "invalid .rcvault nonce length".to_string())?;
+
+        let key = {
+            let inner = self.lock_inner()?;
+            inner.master_key
+        };
+        let plaintext = decrypt_bytes(&key, &nonce, &ct_bytes)?;
+        let bundle: VaultBackupBundle = serde_json::from_slice(&plaintext)
+            .map_err(|e| format!("corrupted decrypted vault bundle: {e}"))?;
+
+        let mut clips_restored = 0usize;
+        let limit = max_items.max(500);
+        for entry in bundle.clips.into_iter().rev() {
+            let was_pinned = entry.summary.pinned;
+            let input = NewClipInput {
+                kind: entry.summary.kind,
+                sha256: entry.summary.sha256,
+                preview: entry.summary.preview,
+                payload: entry.payload,
+                source_app: entry.summary.source_app,
+                source_title: entry.summary.source_title,
+                image_width: entry.summary.image_width,
+                image_height: entry.summary.image_height,
+                color_hex: entry.summary.color_hex,
+                domain: entry.summary.domain,
+            };
+            let (summary, is_new) = self.insert_or_bump_inner(input, limit, true)?;
+            if was_pinned {
+                let _ = self.set_pinned(summary.id, true);
+            }
+            if is_new {
+                clips_restored += 1;
+            }
+        }
+
+        let existing_snippets = self.list_snippets(None)?;
+        let mut snippets_restored = 0usize;
+        for snip in bundle.snippets {
+            let already = existing_snippets
+                .iter()
+                .any(|s| s.title == snip.title && s.body == snip.body);
+            if !already {
+                let _ = self.upsert_snippet(
+                    None,
+                    &snip.title,
+                    &snip.category,
+                    &snip.shortcut,
+                    &snip.body,
+                )?;
+                snippets_restored += 1;
+            }
+        }
+
+        Ok((clips_restored, snippets_restored))
+    }
+}
+
+#[derive(Serialize, Deserialize)]
+struct VaultBackupEntry {
+    summary: ClipSummary,
+    payload: ClipPayload,
+}
+
+#[derive(Serialize, Deserialize)]
+struct VaultBackupBundle {
+    exported_at: String,
+    clips: Vec<VaultBackupEntry>,
+    snippets: Vec<Snippet>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct EncryptedVaultEnvelope {
+    format: String,
+    cipher: String,
+    key_scope: String,
+    nonce_b64: String,
+    ct_b64: String,
 }
 
 impl VaultInner {
@@ -3264,5 +3487,69 @@ mod tests {
 
         drop(reopened);
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn hmac_digests_encrypted_queue_and_rcvault_backup_roundtrip() {
+        let key = test_key(0x5A);
+        let vault = Vault::open_in_memory(key).expect("open vault");
+        let secret = "super_sensitive_token_9988";
+        let raw_digest = sha256_hex(secret.as_bytes());
+        let (c1, _) = vault
+            .insert_or_bump(make_text_input(secret, "Code.exe"), 50)
+            .expect("insert");
+        let (c2, _) = vault
+            .insert_or_bump(make_text_input("second item", "Notepad.exe"), 50)
+            .expect("insert 2");
+
+        // Stored digest in SQLite must NOT equal unkeyed SHA-256.
+        assert_ne!(c1.sha256, raw_digest);
+        assert_eq!(c1.sha256, hmac_sha256_hex(&key, raw_digest.as_bytes()));
+
+        // Persisted paste queue encrypts cleanly into app_state_enc.
+        vault
+            .save_encrypted_queue(&[c1.id, c2.id, 999999])
+            .expect("save encrypted queue");
+        assert_eq!(vault.load_encrypted_queue().expect("load queue"), vec![c1.id, c2.id]);
+        {
+            let inner = vault.lock_inner().expect("lock");
+            let ct: Vec<u8> = inner
+                .conn
+                .query_row(
+                    "SELECT ct FROM app_state_enc WHERE k = 'paste_queue'",
+                    [],
+                    |r| r.get(0),
+                )
+                .expect("raw row");
+            let ct_str = String::from_utf8_lossy(&ct);
+            assert!(ct.len() >= 16);
+            assert!(!ct_str.contains("999999"));
+            assert!(!ct_str.contains(&format!("[{},{}]", c1.id, c2.id)));
+        }
+
+        // Encrypted .rcvault export contains zero plaintext and restores into another vault with same key.
+        vault.set_pinned(c1.id, true).expect("pin");
+        vault
+            .upsert_snippet(None, "Sig", "General", "!sig", "Best regards {{date}}")
+            .expect("snippet");
+        let rcvault = vault.export_encrypted_vault().expect("export .rcvault");
+        let rcvault_text = String::from_utf8_lossy(&rcvault);
+        assert!(rcvault_text.contains("rcvault-v1"));
+        assert!(!rcvault_text.contains(secret));
+        assert!(!rcvault_text.contains("Best regards"));
+
+        let restored = Vault::open_in_memory(key).expect("open target vault");
+        let (clips_n, snips_n) = restored
+            .import_encrypted_vault(&rcvault, 100)
+            .expect("import .rcvault");
+        assert_eq!(clips_n, 2);
+        assert_eq!(snips_n, 1);
+        let listed = restored.list_clips(&ClipQuery::default()).expect("list");
+        assert_eq!(listed.len(), 2);
+        assert!(listed.iter().any(|c| c.pinned && c.preview.contains(secret)));
+        assert!(Vault::open_in_memory(test_key(0x11))
+            .expect("wrong key vault")
+            .import_encrypted_vault(&rcvault, 100)
+            .is_err());
     }
 }

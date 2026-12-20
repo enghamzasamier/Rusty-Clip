@@ -24,6 +24,7 @@
     --amber-soft: rgba(255, 107, 34, 0.14);
     --amber-glow: rgba(255, 107, 34, 0.08);
     --amber-border: rgba(255, 107, 34, 0.55);
+    --accent-fg: #ffffff;
     --ivory: #f4f4f5;
     --danger: #f04a4a;
     --danger-soft: rgba(240, 74, 74, 0.16);
@@ -38,7 +39,7 @@
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
-    height: 100%; overflow: hidden; background: var(--bg); color: var(--text);
+    height: 100%; overflow: hidden; background: transparent; color: var(--text);
     font-family: var(--font-ui); font-size: 13px; -webkit-font-smoothing: antialiased;
     user-select: none;
   }
@@ -83,8 +84,8 @@
     display: grid; grid-template-columns: 264px 1fr;
     height: calc(100vh - 30px);
     background:
-      radial-gradient(ellipse 720px 360px at 0% 0%, rgba(255, 107, 34, 0.11), transparent 62%),
-      radial-gradient(ellipse 520px 300px at 100% 100%, rgba(255, 107, 34, 0.05), transparent 60%),
+      radial-gradient(ellipse 720px 360px at 0% 0%, var(--amber-glow), transparent 62%),
+      radial-gradient(ellipse 520px 300px at 100% 100%, var(--amber-glow), transparent 60%),
       var(--bg);
     transition: grid-template-columns 0.22s cubic-bezier(0.16, 1, 0.3, 1);
   }
@@ -92,7 +93,7 @@
 
   /* ── LEFT SIDEBAR (264px) ── */
   .sidebar {
-    background: rgba(14, 14, 18, 0.94); border-right: 1px solid var(--border-soft);
+    background: var(--sidebar); border-right: 1px solid var(--border-soft);
     display: flex; flex-direction: column; overflow: hidden; min-width: 0;
     transition: opacity 0.18s ease;
   }
@@ -103,12 +104,12 @@
   }
   .brand-logo {
     width: 26px; height: 26px; border-radius: 7px; object-fit: cover;
-    box-shadow: 0 0 14px rgba(255, 107, 34, 0.30);
+    box-shadow: 0 0 14px var(--amber-soft);
   }
   .brand-word { font-size: 16px; font-weight: 800; letter-spacing: -0.03em; color: var(--ivory); white-space: nowrap; }
   .brand-badge {
     font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 99px;
-    background: rgba(255, 107, 34, 0.14); color: #ff9f66; border: 1px solid rgba(255, 107, 34, 0.30);
+    background: var(--amber-soft); color: var(--amber-hi); border: 1px solid var(--amber-border);
     white-space: nowrap;
   }
 
@@ -276,10 +277,10 @@
   .btn:hover:not(:disabled) { background: var(--surface-3); color: var(--text); border-color: #3a3a46; }
   .btn:disabled { opacity: 0.42; cursor: not-allowed; }
   .btn-primary {
-    border: 1px solid rgba(255, 160, 96, 0.42);
-    background: linear-gradient(180deg, #ff8538 0%, #ed5411 100%);
-    color: #fff; font-weight: 700;
-    box-shadow: 0 6px 18px rgba(255, 107, 34, 0.28);
+    border: 1px solid var(--amber-border);
+    background: linear-gradient(180deg, var(--amber-hi) 0%, var(--amber) 100%);
+    color: var(--accent-fg); font-weight: 700;
+    box-shadow: 0 6px 18px var(--amber-soft);
   }
   .btn-primary:hover:not(:disabled) { filter: brightness(1.07); }
   .btn-ivory { background: var(--ivory); color: #111114; border-color: var(--ivory); font-weight: 700; }
@@ -289,9 +290,9 @@
   }
   .btn-danger:hover:not(:disabled) { background: rgba(240, 74, 74, 0.28); color: #fff; }
   .btn-amber-soft {
-    background: var(--amber-soft); border-color: var(--amber-border); color: #ffb98a;
+    background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber-hi);
   }
-  .btn-amber-soft:hover:not(:disabled) { background: rgba(255, 107, 34, 0.24); color: #fff; }
+  .btn-amber-soft:hover:not(:disabled) { background: var(--amber-soft); filter: brightness(1.15); color: var(--text); }
   .btn-sm { height: 26px; padding: 0 9px; font-size: 11px; border-radius: 7px; }
 
   .icon-btn {
@@ -700,8 +701,8 @@
     content: ""; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px;
     border-radius: 50%; background: #b4b4c4; transition: all 0.16s;
   }
-  .sw.on { background: var(--amber); border-color: var(--amber-hi); box-shadow: 0 0 12px rgba(255, 107, 34, 0.36); }
-  .sw.on::after { left: 17px; background: #fff; }
+  .sw.on { background: var(--amber); border-color: var(--amber-hi); box-shadow: 0 0 12px var(--amber-soft); }
+  .sw.on::after { left: 17px; background: var(--accent-fg); }
 
   .seg-choice {
     display: inline-flex; padding: 2px; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); gap: 2px;
@@ -711,7 +712,48 @@
     background: transparent; color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer;
   }
   .seg-choice button.active {
-    background: var(--amber-soft); color: #ffb98a; border: 1px solid var(--amber-border);
+    background: var(--amber-soft); color: var(--amber-hi); border: 1px solid var(--amber-border);
+  }
+
+  /* Theme Presets, Palettes & Custom Theme Controls */
+  .theme-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .theme-card {
+    padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border);
+    background: var(--bg); cursor: pointer; text-align: left;
+    display: flex; flex-direction: column; gap: 5px; transition: all 0.12s;
+  }
+  .theme-card:hover { border-color: var(--amber-border); background: var(--surface-2); }
+  .theme-card.active { border-color: var(--amber); background: var(--amber-soft); box-shadow: 0 0 0 1px var(--amber-border); }
+  .theme-swatches { display: flex; gap: 4px; align-items: center; }
+  .theme-dot { width: 12px; height: 12px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, 0.22); }
+  .theme-name { font-size: 11.5px; font-weight: 700; color: var(--ivory); }
+  .theme-sub { font-size: 9.8px; color: var(--muted); font-family: var(--font-mono); }
+
+  .pal-grid-6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+  .pal-chip {
+    border: 1px solid var(--border); border-radius: 8px; padding: 6px 5px;
+    display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer;
+    background: var(--bg); font-family: var(--font-mono); font-size: 9.5px; color: var(--text-2);
+  }
+  .pal-chip:hover { border-color: var(--amber-border); transform: translateY(-1px); }
+  .pal-chip-bar { width: 100%; height: 18px; border-radius: 5px; }
+  .custom-theme-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+  .ct-box {
+    display: flex; flex-direction: column; gap: 4px; font-size: 10.2px; color: var(--muted);
+    background: var(--bg); border: 1px solid var(--border-soft); border-radius: 8px; padding: 6px 8px;
+  }
+  .ct-box input[type="color"] {
+    width: 100%; height: 24px; border: 1px solid var(--border); border-radius: 5px;
+    background: transparent; cursor: pointer; padding: 0;
+  }
+  .pal-dots-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+  .pal-dot-btn {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px 4px 5px;
+    border-radius: 99px; border: 1px solid var(--border); background: var(--bg);
+    color: var(--text-2); font-size: 10.8px; cursor: pointer;
+  }
+  .pal-dot-btn:hover { border-color: var(--amber-border); color: var(--text); }
+  .pal-dot-btn span.dot { width: 13px; height: 13px; border-radius: 99px; border: 1px solid rgba(255,255,255,0.25); }
   }
 
   .vault-grid {
@@ -1096,12 +1138,73 @@
         </div>
         <div class="tb-right">
           <button class="btn" type="button" onclick="testToast()">Test Toast</button>
-          <button class="btn btn-amber-soft" type="button" onclick="exportVault()">Export JSON</button>
+          <button class="btn" type="button" onclick="triggerImportVault()">Restore .rcvault</button>
+          <button class="btn btn-amber-soft" type="button" onclick="exportEncryptedVault()">Backup .rcvault</button>
+          <button class="btn" type="button" onclick="exportVault()">Export JSON</button>
           <button class="btn btn-primary" type="button" onclick="saveSettings()">Save Settings</button>
         </div>
       </header>
+      <input type="file" id="rcvaultFileInput" class="hidden" accept=".rcvault,.json" onchange="handleImportVaultFile(this)" />
       <div class="page-scroll">
         <div class="settings-grid">
+          <!-- Appearance, Themes & Transparency -->
+          <section class="s-card" style="grid-column:span 2">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+              <div>
+                <h3>Themes, Transparency &amp; Custom Palette</h3>
+                <span class="s-row-desc">Matched presets for RustyFiles &amp; T3 Code, Windows 11 Mica/Acrylic glass, and live editable custom theme</span>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button class="btn btn-sm" type="button" onclick="copyPresetToCustom()">Copy Active Theme to Custom</button>
+                <button class="btn btn-sm" type="button" onclick="resetCustomToGraphite()">Reset Custom to Graphite</button>
+              </div>
+            </div>
+            <div class="theme-grid" id="settingsThemeGrid"></div>
+            <div class="s-row">
+              <div class="s-row-info">
+                <span class="s-row-title">Window Surface &amp; Transparency</span>
+                <span class="s-row-desc">Switch between Transparent glass and solid Opaque across Studio, Picker &amp; Toasts</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+                <div class="seg-choice">
+                  <button type="button" id="btnSurfTrans" onclick="setCfgSurfaceMode('transparent')">Transparent</button>
+                  <button type="button" id="btnSurfOpaque" onclick="setCfgSurfaceMode('opaque')">Opaque</button>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px">
+                  <input type="range" id="cfgOpacitySlider" min="35" max="100" value="78" style="width:120px;accent-color:var(--amber);cursor:pointer" oninput="onStudioOpacityPreview(this.value)" onchange="onStudioOpacityCommit(this.value)" />
+                  <span class="kbd mono-num" id="cfgOpacityVal">78%</span>
+                </div>
+                <div class="seg-choice">
+                  <button type="button" id="btnMatMicaAlt" onclick="setCfgMaterial('mica_alt')">Mica Alt</button>
+                  <button type="button" id="btnMatAcrylic" onclick="setCfgMaterial('acrylic')">Acrylic</button>
+                  <button type="button" id="btnMatMica" onclick="setCfgMaterial('mica')">Mica</button>
+                  <button type="button" id="btnMatSolid" onclick="setCfgMaterial('solid')">Solid</button>
+                </div>
+              </div>
+            </div>
+            <div>
+              <div class="s-row-info" style="margin-bottom:8px">
+                <span class="s-row-title">Curated Color Palettes</span>
+                <span class="s-row-desc">Click any palette pill to apply its accent live into Custom Theme</span>
+              </div>
+              <div class="pal-dots-row" id="studioPaletteBar"></div>
+            </div>
+            <div>
+              <div class="s-row-info" style="margin-bottom:8px">
+                <span class="s-row-title">Custom Theme Tokens (Editable Anytime)</span>
+                <span class="s-row-desc">Adjusting any swatch immediately activates and saves your Custom theme</span>
+              </div>
+              <div class="custom-theme-grid">
+                <label class="ct-box"><span>Window Bg</span><input type="color" id="stCtWin" oninput="onStudioCustomColor()" /></label>
+                <label class="ct-box"><span>Content Bg</span><input type="color" id="stCtPanel" oninput="onStudioCustomColor()" /></label>
+                <label class="ct-box"><span>Card Bg</span><input type="color" id="stCtCard" oninput="onStudioCustomColor()" /></label>
+                <label class="ct-box"><span>Accent</span><input type="color" id="stCtAccent" oninput="onStudioCustomColor()" /></label>
+                <label class="ct-box"><span>Text</span><input type="color" id="stCtText" oninput="onStudioCustomColor()" /></label>
+                <label class="ct-box"><span>Border</span><input type="color" id="stCtBorder" oninput="onStudioCustomColor()" /></label>
+              </div>
+            </div>
+          </section>
+
           <!-- Hotkeys & Picker -->
           <section class="s-card">
             <h3>Hotkeys &amp; Quick Picker</h3>
@@ -1115,9 +1218,10 @@
             <div class="s-row">
               <div class="s-row-info">
                 <span class="s-row-title">Picker Anchor Position</span>
-                <span class="s-row-desc">Spawn near active cursor/caret or pinned bottom-right</span>
+                <span class="s-row-desc">Center-locked (default), follow cursor, or bottom-right</span>
               </div>
               <div class="seg-choice">
+                <button type="button" id="btnAnchorCenter" onclick="setAnchorMode('center')">Center</button>
                 <button type="button" id="btnAnchorCursor" onclick="setAnchorMode('cursor')">Cursor</button>
                 <button type="button" id="btnAnchorBR" onclick="setAnchorMode('bottom_right')">Bottom-Right</button>
               </div>
@@ -1242,7 +1346,9 @@
               <div class="v-stat"><span class="v-stat-lbl">Images / Snippets</span><span class="v-stat-val" id="vsImgSnipCounts">0 / 0</span></div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:4px">
-              <button class="btn btn-amber-soft" type="button" onclick="exportVault()">Export JSON</button>
+              <button class="btn btn-amber-soft" type="button" onclick="exportEncryptedVault()">Backup Encrypted .rcvault</button>
+              <button class="btn" type="button" onclick="triggerImportVault()">Restore .rcvault</button>
+              <button class="btn" type="button" onclick="exportVault()">Export JSON</button>
               <button class="btn" type="button" onclick="testToast()">Test Toast</button>
               <button class="btn btn-danger" type="button" onclick="confirmClearUnpinned()">Clear Unpinned History</button>
             </div>
@@ -1313,6 +1419,7 @@ let selectedSnippetId = null;
 let focusMode = false;
 let compactMode = false;
 let lastLatestSeq = null;
+let lastThemeSeq = null;
 let stripTimer = null;
 let clipSearchTimer = null;
 let snipSearchTimer = null;
@@ -1460,8 +1567,24 @@ async function pollState() {
   try {
     const s = await api('/api/state');
     const latestChanged = lastLatestSeq !== null && s.latest_seq !== lastLatestSeq;
+    const themeChanged = lastThemeSeq === null || s.theme_seq !== lastThemeSeq;
     lastLatestSeq = s.latest_seq ?? null;
+    lastThemeSeq = s.theme_seq ?? null;
     syncStateUi(s);
+    if (themeChanged) {
+      applyStudioTheme(s);
+      if (cfg && s.theme) {
+        Object.assign(cfg, {
+          theme: s.theme,
+          surface_mode: s.surface_mode,
+          surface_opacity: s.surface_opacity,
+          backdrop_material: s.backdrop_material,
+          custom_theme: s.custom_theme,
+          anchor_mode: s.anchor_mode
+        });
+        syncThemeControlsUi();
+      }
+    }
 
     try {
       const pendingFocus = localStorage.getItem('rc_focus_clip_id');
@@ -1753,10 +1876,11 @@ function renderDetailPane() {
   // Type-specific rich blocks
   let richHtml = '';
 
-  // 1. Color Swatch + RGB/HSL Converter
+  // 1. Color Swatch + RGB/HSL Converter + Color Palette
   if (info.kind === 'color' || d.color_hex) {
     const c = parseHexColor(d.color_hex || d.text || d.preview);
     if (c) {
+      const pal = buildStudioColorPalette(c.hex);
       richHtml += `
         <div class="rich-card">
           <div class="color-studio">
@@ -1766,6 +1890,13 @@ function renderDetailPane() {
               <div class="color-row"><code>${esc(c.rgb)}</code><button class="btn btn-sm" type="button" onclick="copyLiteral('${esc(c.rgb)}')">Copy RGB</button></div>
               <div class="color-row"><code>${esc(c.hsl)}</code><button class="btn btn-sm" type="button" onclick="copyLiteral('${esc(c.hsl)}')">Copy HSL</button></div>
             </div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:4px;border-top:1px solid var(--border-soft)">
+            <span style="font-size:11px;font-weight:700;color:var(--muted)">Generated Color Palette</span>
+            <button class="btn btn-sm btn-amber-soft" type="button" onclick="applyAccentPalette('${esc(c.hex)}')">Use as Custom Accent</button>
+          </div>
+          <div class="pal-grid-6">
+            ${pal.map(p => `<button class="pal-chip" type="button" onclick="copyLiteral('${esc(p.hex)}')"><span class="pal-chip-bar" style="background:${esc(p.hex)}"></span><span>${esc(p.hex)}</span></button>`).join('')}
           </div>
         </div>`;
     }
@@ -2439,9 +2570,12 @@ function syncConfigUi() {
   document.getElementById('swCapToast').classList.toggle('on', !!cfg.show_capture_toasts);
   document.getElementById('swSkipToast').classList.toggle('on', cfg.show_skipped_toasts !== false);
 
-  const isBR = String(cfg.anchor_mode || '').toLowerCase().includes('bottom');
-  document.getElementById('btnAnchorCursor').classList.toggle('active', !isBR);
-  document.getElementById('btnAnchorBR').classList.toggle('active', isBR);
+  const anc = String(cfg.anchor_mode || 'center').toLowerCase();
+  document.getElementById('btnAnchorCenter').classList.toggle('active', anc === 'center');
+  document.getElementById('btnAnchorCursor').classList.toggle('active', anc === 'cursor');
+  document.getElementById('btnAnchorBR').classList.toggle('active', anc === 'bottom_right');
+  syncThemeControlsUi();
+  applyStudioTheme(cfg);
 
   document.getElementById('cfgFallbackHk').value = cfg.fallback_hotkey || '';
   document.getElementById('cfgQueueHk').value = cfg.queue_hotkey || '';
@@ -2593,6 +2727,290 @@ async function exportVault() {
   }
 }
 
+async function exportEncryptedVault() {
+  try {
+    const r = await fetch('/api/vault/export_encrypted');
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const blob = await r.blob();
+    const day = new Date().toISOString().slice(0, 10);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `rusty-clips-backup-${day}.rcvault`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+    flashStatus('Exported AES-256-GCM encrypted .rcvault backup', 'ok');
+  } catch (e) {
+    flashStatus('Encrypted export failed: ' + e.message, 'err');
+  }
+}
+
+function triggerImportVault() {
+  const inp = document.getElementById('rcvaultFileInput');
+  inp.value = '';
+  inp.click();
+}
+
+async function handleImportVaultFile(inp) {
+  const file = inp.files && inp.files[0];
+  if (!file) return;
+  try {
+    const buf = await file.arrayBuffer();
+    const r = await fetch('/api/vault/import_encrypted', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: buf
+    });
+    const res = await r.json();
+    if (!r.ok || !res.ok) throw new Error(res.error || `HTTP ${r.status}`);
+    flashStatus(`Restored ${res.clips_imported || 0} clip(s) and ${res.snippets_imported || 0} snippet(s)`, 'ok');
+    await Promise.all([loadClips(true), loadSnippets(), loadVaultStats()]);
+  } catch (e) {
+    flashStatus('Restore failed: ' + e.message, 'err');
+  }
+}
+
+// ── Studio Multi-Theme, Transparency & Custom Theme Engine ──
+const STUDIO_THEMES = {
+  'graphite':        { name: 'Graphite',        sub: 'RustyFiles · Mica Alt', win: '#202226', side: '#1A1C1F', card: '#2A2C31', card2: '#32343A', card3: '#3B3D44', border: '#3A3D44', bsoft: '#2C2F35', accent: '#7CC4B8', hi: '#9CD8CE', fg: '#0B2621', text: '#E6E8EB', text2: '#CED2D8', muted: '#ADB2B8', dim: '#80858C' },
+  't3-glass':        { name: 'T3 Glass',        sub: 'T3 Code · Glass 60',    win: '#101218', side: '#0B0D12', card: '#191C24', card2: '#222632', card3: '#2C3140', border: '#2D3446', bsoft: '#1F2432', accent: '#5EA1FF', hi: '#8DBDFF', fg: '#07162E', text: '#F4F6FA', text2: '#D8DFEC', muted: '#B4BCD0', dim: '#7D859B' },
+  'obsidian-orange': { name: 'Obsidian Orange', sub: 'Rusty Clips Native',    win: '#09090B', side: '#0E0E12', card: '#131317', card2: '#1A1A20', card3: '#23232B', border: '#272731', bsoft: '#1C1C23', accent: '#FF6B22', hi: '#FF8A42', fg: '#FFFFFF', text: '#F5F5F7', text2: '#D4D4DC', muted: '#92929F', dim: '#5E5E69' },
+  'carbon':          { name: 'Carbon',          sub: 'RustyFiles',            win: '#1C1C1C', side: '#171717', card: '#252525', card2: '#2E2E2E', card3: '#383838', border: '#363636', bsoft: '#272727', accent: '#A3D96B', hi: '#BCE68E', fg: '#162409', text: '#E8E8E8', text2: '#D0D0D0', muted: '#AEAEAE', dim: '#7C7C7C' },
+  'charcoal':        { name: 'Charcoal',        sub: 'RustyFiles',            win: '#1B1C1F', side: '#161719', card: '#232428', card2: '#2C2E33', card3: '#36383E', border: '#34363D', bsoft: '#26282D', accent: '#F0A64A', hi: '#F7C07A', fg: '#261604', text: '#E8E6E3', text2: '#D2CFC9', muted: '#B0ADA8', dim: '#7D7B77' },
+  'deep-tide':       { name: 'Deep Tide',       sub: 'RustyFiles',            win: '#0E1A24', side: '#0B141C', card: '#152633', card2: '#1D3242', card3: '#274054', border: '#243C4E', bsoft: '#172A38', accent: '#3DD6C6', hi: '#72E3D7', fg: '#042420', text: '#E4EEF3', text2: '#CBE0EA', muted: '#A9BFCC', dim: '#6E8796' },
+  'ink':             { name: 'Ink',             sub: 'RustyFiles',            win: '#12151C', side: '#0E1117', card: '#1A1F29', card2: '#232A37', card3: '#2C3545', border: '#293142', bsoft: '#1C222E', accent: '#6E9BFF', hi: '#9BB8FF', fg: '#08183A', text: '#E3E8F2', text2: '#CBD4E6', muted: '#A6B0C3', dim: '#6F7A91' }
+};
+const STUDIO_PALETTES = [
+  { name: 'Graphite Teal', accent: '#7CC4B8' },
+  { name: 'T3 Ice Blue',   accent: '#5EA1FF' },
+  { name: 'Molten Orange', accent: '#FF6B22' },
+  { name: 'Carbon Lime',   accent: '#A3D96B' },
+  { name: 'Charcoal Amber',accent: '#F0A64A' },
+  { name: 'Deep Tide',     accent: '#3DD6C6' },
+  { name: 'Ink Cobalt',    accent: '#6E9BFF' },
+  { name: 'Synth Violet',  accent: '#A78BFA' },
+  { name: 'Rose Coral',    accent: '#FB7185' }
+];
+function stHexParts(hex) {
+  const m = String(hex || '').trim().match(/^#?([0-9a-f]{6})$/i);
+  if (!m) return [32, 34, 38];
+  const n = parseInt(m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function stHexAlpha(hex, a) {
+  const [r, g, b] = stHexParts(hex);
+  return `rgba(${r},${g},${b},${a})`;
+}
+function stShade(hex, amt) {
+  const [r, g, b] = stHexParts(hex);
+  const f = v => Math.max(0, Math.min(255, Math.round(v + amt * 255)));
+  return '#' + [f(r), f(g), f(b)].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+function stContrast(hex) {
+  const [r, g, b] = stHexParts(hex);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.56 ? '#0C0D11' : '#FFFFFF';
+}
+function buildStudioColorPalette(hex) {
+  const base = parseHexColor(hex);
+  if (!base) return [];
+  const hslStr = (h, s, l) => {
+    h = ((h % 360) + 360) % 360;
+    s = Math.max(0, Math.min(100, s)) / 100;
+    l = Math.max(0, Math.min(100, l)) / 100;
+    const k = n => (n + h / 30) % 12;
+    const a = s * Math.min(l, 1 - l);
+    const f = n => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))));
+    return '#' + [f(0), f(8), f(4)].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+  };
+  const m = base.hsl.match(/\d+/g) || [0, 50, 50];
+  const h = Number(m[0]), s = Number(m[1]), l = Number(m[2]);
+  return [
+    { label: 'Tint +28', hex: hslStr(h, s, l + 28) },
+    { label: 'Tint +14', hex: hslStr(h, s, l + 14) },
+    { label: 'Base',     hex: base.hex },
+    { label: 'Shade -16', hex: hslStr(h, s, l - 16) },
+    { label: 'Shade -32', hex: hslStr(h, s, l - 32) },
+    { label: 'Complement', hex: hslStr(h + 180, s, l) }
+  ];
+}
+function applyStudioTheme(src) {
+  if (!src) return;
+  const ct = src.custom_theme || {};
+  const t = src.theme === 'custom'
+    ? {
+        win: ct.window_bg || '#202226',
+        side: ct.content_bg || '#1A1C1F',
+        card: ct.card_bg || '#2A2C31',
+        card2: stShade(ct.card_bg || '#2A2C31', 0.05),
+        card3: stShade(ct.card_bg || '#2A2C31', 0.10),
+        border: ct.border || '#383B42',
+        bsoft: stShade(ct.border || '#383B42', -0.08),
+        accent: ct.accent || '#7CC4B8',
+        hi: stShade(ct.accent || '#7CC4B8', 0.14),
+        fg: stContrast(ct.accent || '#7CC4B8'),
+        text: ct.text || '#E6E8EB',
+        text2: stShade(ct.text || '#E6E8EB', -0.10),
+        muted: '#ADB2B8',
+        dim: '#80858C'
+      }
+    : (STUDIO_THEMES[src.theme] || STUDIO_THEMES['graphite']);
+  const opaque = src.surface_mode === 'opaque';
+  const raw = Math.max(0.35, Math.min(1, Number(src.surface_opacity || 78) / 100));
+  const aWin = opaque ? 1 : raw;
+  const aSide = opaque ? 1 : Math.min(0.95, raw + 0.06);
+  const aCard = opaque ? 1 : Math.min(0.96, raw + 0.09);
+  const r = document.documentElement.style;
+  r.setProperty('--bg', stHexAlpha(t.win, aWin));
+  r.setProperty('--sidebar', stHexAlpha(t.side, aSide));
+  r.setProperty('--surface', stHexAlpha(t.card, aCard));
+  r.setProperty('--surface-2', stHexAlpha(t.card2, aCard));
+  r.setProperty('--surface-3', stHexAlpha(t.card3, aCard));
+  r.setProperty('--border', stHexAlpha(t.border, opaque ? 0.95 : 0.72));
+  r.setProperty('--border-soft', stHexAlpha(t.bsoft, opaque ? 0.85 : 0.55));
+  r.setProperty('--text', t.text);
+  r.setProperty('--text-2', t.text2);
+  r.setProperty('--ivory', t.text);
+  r.setProperty('--muted', t.muted);
+  r.setProperty('--dim', t.dim);
+  r.setProperty('--amber', t.accent);
+  r.setProperty('--amber-hi', t.hi);
+  r.setProperty('--accent-fg', t.fg);
+  r.setProperty('--amber-soft', stHexAlpha(t.accent, 0.16));
+  r.setProperty('--amber-glow', stHexAlpha(t.accent, 0.09));
+  r.setProperty('--amber-border', stHexAlpha(t.accent, 0.56));
+}
+function syncThemeControlsUi() {
+  if (!cfg) return;
+  const grid = document.getElementById('settingsThemeGrid');
+  if (grid) {
+    const keys = [...Object.keys(STUDIO_THEMES), 'custom'];
+    grid.innerHTML = keys.map(k => {
+      const info = k === 'custom'
+        ? { name: 'Custom Theme', sub: 'Editable live', win: cfg.custom_theme?.window_bg || '#202226', card: cfg.custom_theme?.card_bg || '#2A2C31', accent: cfg.custom_theme?.accent || '#7CC4B8' }
+        : STUDIO_THEMES[k];
+      return `
+        <button class="theme-card ${cfg.theme === k ? 'active' : ''}" type="button" onclick="setCfgTheme('${k}')">
+          <div class="theme-swatches">
+            <span class="theme-dot" style="background:${info.win}"></span>
+            <span class="theme-dot" style="background:${info.card}"></span>
+            <span class="theme-dot" style="background:${info.accent}"></span>
+          </div>
+          <span class="theme-name">${esc(info.name)}</span>
+          <span class="theme-sub">${esc(info.sub)}</span>
+        </button>`;
+    }).join('');
+  }
+  const palBar = document.getElementById('studioPaletteBar');
+  if (palBar && !palBar.children.length) {
+    palBar.innerHTML = STUDIO_PALETTES.map(p =>
+      `<button class="pal-dot-btn" type="button" onclick="applyAccentPalette('${p.accent}')"><span class="dot" style="background:${p.accent}"></span><span>${esc(p.name)}</span></button>`
+    ).join('');
+  }
+  const isOp = cfg.surface_mode === 'opaque';
+  document.getElementById('btnSurfTrans').classList.toggle('active', !isOp);
+  document.getElementById('btnSurfOpaque').classList.toggle('active', isOp);
+  const op = Number(cfg.surface_opacity || 78);
+  document.getElementById('cfgOpacitySlider').value = String(op);
+  document.getElementById('cfgOpacityVal').textContent = isOp ? 'Opaque' : `${op}%`;
+  const mat = String(cfg.backdrop_material || 'mica_alt');
+  document.getElementById('btnMatMicaAlt').classList.toggle('active', mat === 'mica_alt');
+  document.getElementById('btnMatAcrylic').classList.toggle('active', mat === 'acrylic');
+  document.getElementById('btnMatMica').classList.toggle('active', mat === 'mica');
+  document.getElementById('btnMatSolid').classList.toggle('active', mat === 'solid');
+
+  const ct = cfg.custom_theme || {};
+  document.getElementById('stCtWin').value = ct.window_bg || '#202226';
+  document.getElementById('stCtPanel').value = ct.content_bg || '#1A1C1F';
+  document.getElementById('stCtCard').value = ct.card_bg || '#2A2C31';
+  document.getElementById('stCtAccent').value = ct.accent || '#7CC4B8';
+  document.getElementById('stCtText').value = ct.text || '#E6E8EB';
+  document.getElementById('stCtBorder').value = ct.border || '#383B42';
+}
+async function setCfgTheme(k) {
+  if (!cfg) return;
+  cfg.theme = k;
+  applyStudioTheme(cfg);
+  syncThemeControlsUi();
+  await persistConfig();
+}
+async function setCfgSurfaceMode(mode) {
+  if (!cfg) return;
+  cfg.surface_mode = mode;
+  applyStudioTheme(cfg);
+  syncThemeControlsUi();
+  await persistConfig();
+}
+async function setCfgMaterial(mat) {
+  if (!cfg) return;
+  cfg.backdrop_material = mat;
+  syncThemeControlsUi();
+  await persistConfig();
+}
+function onStudioOpacityPreview(val) {
+  if (!cfg) return;
+  cfg.surface_mode = 'transparent';
+  cfg.surface_opacity = Number(val);
+  document.getElementById('cfgOpacityVal').textContent = `${val}%`;
+  document.getElementById('btnSurfTrans').classList.add('active');
+  document.getElementById('btnSurfOpaque').classList.remove('active');
+  applyStudioTheme(cfg);
+}
+async function onStudioOpacityCommit(val) {
+  if (!cfg) return;
+  cfg.surface_mode = 'transparent';
+  cfg.surface_opacity = Number(val);
+  await persistConfig();
+}
+async function applyAccentPalette(hex) {
+  if (!cfg) return;
+  cfg.custom_theme = Object.assign({
+    window_bg: '#202226', content_bg: '#1A1C1F', card_bg: '#2A2C31', accent: hex, text: '#E6E8EB', border: '#383B42'
+  }, cfg.custom_theme || {});
+  cfg.custom_theme.accent = hex;
+  cfg.theme = 'custom';
+  applyStudioTheme(cfg);
+  syncThemeControlsUi();
+  await persistConfig();
+}
+let stCustomTimer = null;
+function onStudioCustomColor() {
+  if (!cfg) return;
+  cfg.theme = 'custom';
+  cfg.custom_theme = {
+    window_bg: document.getElementById('stCtWin').value,
+    content_bg: document.getElementById('stCtPanel').value,
+    card_bg: document.getElementById('stCtCard').value,
+    accent: document.getElementById('stCtAccent').value,
+    text: document.getElementById('stCtText').value,
+    border: document.getElementById('stCtBorder').value
+  };
+  applyStudioTheme(cfg);
+  syncThemeControlsUi();
+  clearTimeout(stCustomTimer);
+  stCustomTimer = setTimeout(() => persistConfig(), 150);
+}
+async function copyPresetToCustom() {
+  if (!cfg) return;
+  const t = STUDIO_THEMES[cfg.theme] || STUDIO_THEMES['graphite'];
+  cfg.custom_theme = {
+    window_bg: t.win, content_bg: t.side, card_bg: t.card, accent: t.accent, text: t.text, border: t.border
+  };
+  cfg.theme = 'custom';
+  applyStudioTheme(cfg);
+  syncThemeControlsUi();
+  await persistConfig();
+}
+async function resetCustomToGraphite() {
+  if (!cfg) return;
+  cfg.custom_theme = {
+    window_bg: '#202226', content_bg: '#1A1C1F', card_bg: '#2A2C31', accent: '#7CC4B8', text: '#E6E8EB', border: '#383B42'
+  };
+  cfg.theme = 'custom';
+  applyStudioTheme(cfg);
+  syncThemeControlsUi();
+  await persistConfig();
+}
+
 let toastPreviewIdx = 0;
 const TOAST_TEST_KINDS = ['copied', 'queue', 'skipped', 'snippet', 'vault', 'ready', 'error'];
 
@@ -2670,6 +3088,13 @@ function getQuickCommands() {
     { kind: 'cmd', title: appState?.queue_mode ? 'Turn Off Paste Queue Mode' : 'Turn On Paste Queue Mode', sub: 'Sequential FIFO copy-to-paste mode', badge: 'Queue', run: () => toggleQueueMode() },
     { kind: 'cmd', title: 'Paste Next Queued Item', sub: 'Send next item in Paste Queue', badge: 'Ctrl+Shift+Q', run: () => pasteNextQueue() },
     { kind: 'cmd', title: 'Switch to Quick Picker', sub: 'Open 360×460 compact Win+V launcher', badge: 'Picker', run: () => switchToPicker() },
+    { kind: 'cmd', title: 'Theme: Graphite (RustyFiles Default)', sub: 'Switch to Graphite + Mica Alt (#7CC4B8)', badge: 'Theme', run: () => setCfgTheme('graphite') },
+    { kind: 'cmd', title: 'Theme: T3 Glass (T3 Code)', sub: 'Switch to Smoked Blue Glass', badge: 'Theme', run: () => setCfgTheme('t3-glass') },
+    { kind: 'cmd', title: 'Theme: Obsidian Orange (Rusty Clips)', sub: 'Switch to Obsidian + Molten Orange', badge: 'Theme', run: () => setCfgTheme('obsidian-orange') },
+    { kind: 'cmd', title: 'Theme: Custom (Editable Anytime)', sub: 'Activate & customize palette in Settings', badge: 'Theme', run: () => { setView('settings'); setCfgTheme('custom'); } },
+    { kind: 'cmd', title: cfg?.surface_mode === 'opaque' ? 'Switch Surface to Transparent Glass' : 'Switch Surface to Opaque Solid', sub: 'Toggle Windows 11 blur transparency', badge: 'Surface', run: () => setCfgSurfaceMode(cfg?.surface_mode === 'opaque' ? 'transparent' : 'opaque') },
+    { kind: 'cmd', title: 'Lock Quick Picker to Center', sub: 'Always center Quick Picker on screen', badge: 'Layout', run: () => setAnchorMode('center') },
+    { kind: 'cmd', title: 'Backup Encrypted Vault (.rcvault)', sub: 'Export full AES-256-GCM encrypted backup', badge: 'Backup', run: () => exportEncryptedVault() },
     { kind: 'cmd', title: 'Export Vault as JSON', sub: 'Download decrypted vault backup', badge: 'Export', run: () => exportVault() },
     { kind: 'cmd', title: 'Send Test Toast', sub: 'Preview compact floating toast notification', badge: 'Toast', run: () => testToast() }
   ];
