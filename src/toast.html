@@ -56,12 +56,14 @@
   }
 
   .ico-badge {
-    width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
+    width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
     background: var(--accent-soft);
     border: 1px solid color-mix(in srgb, var(--accent) 44%, transparent);
     color: var(--accent-hi);
     display: grid; place-items: center;
+    box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 26%, transparent);
   }
+  .mascot-svg { width: 30px; height: 30px; display: block; }
 
   .content {
     flex: 1; min-width: 0;
@@ -74,7 +76,7 @@
     color: var(--accent-hi); unicode-bidi: plaintext;
   }
   .title {
-    font-size: 12px; font-weight: 700; color: #fff;
+    font-size: 12px; font-weight: 700; color: var(--text);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     unicode-bidi: plaintext;
   }
@@ -105,7 +107,18 @@
 <body class="kind-ready">
 <div class="card" id="toastCard" onclick="onCardClick()">
   <div class="ico-badge" id="tIcon">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+    <svg class="mascot-svg" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+      <rect x="4" y="5" width="34" height="36" rx="11" fill="#181A20" stroke="var(--accent)" stroke-width="2"/>
+      <rect x="8" y="9" width="26" height="28" rx="8" fill="#0F1115" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
+      <path d="M13 22c1.6-3.2 4.8-3.2 6.4 0M22.6 22c1.6-3.2 4.8-3.2 6.4 0" stroke="var(--accent-hi)" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M17.5 27.5c2.1 2.2 5 2.2 7.1 0" stroke="var(--accent)" stroke-width="2.3" stroke-linecap="round"/>
+      <g transform="rotate(-8 37 28)">
+        <rect x="30" y="18" width="13" height="19" rx="3" fill="#14161B" stroke="var(--accent)" stroke-width="1.8"/>
+        <rect x="33.5" y="16" width="6" height="3.5" rx="1.2" fill="var(--accent-hi)"/>
+        <line x1="33.5" y1="24" x2="39.5" y2="24" stroke="var(--accent-hi)" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="33.5" y1="28.5" x2="38.5" y2="28.5" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round"/>
+      </g>
+    </svg>
   </div>
   <div class="content">
     <div class="top-row">

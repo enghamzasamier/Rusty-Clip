@@ -83,10 +83,44 @@ impl AppTray {
     }
 }
 
-/// Render crisp 4x-supersampled obsidian + molten-orange geometric clipboard icon for tray & window chrome.
+const LOGO_PNG: &[u8] = include_bytes!("../assets/logo.png");
+
+/// Render crisp 4x-supersampled glowing clipboard icon (from `assets/logo.png` squircle, with vector fallback).
 pub fn build_app_icon_rgba(size: u32) -> (Vec<u8>, u32, u32) {
     let target = size.max(1);
+    if let Some(rgba) = logo_squircle_rgba(target) {
+        return (rgba, target, target);
+    }
     fallback_app_icon_rgba(target)
+}
+
+fn logo_squircle_rgba(size: u32) -> Option<Vec<u8>> {
+    use image::imageops::FilterType;
+    let dyn_img = image::load_from_memory(LOGO_PNG).ok()?;
+    let rgba_img = dyn_img.to_rgba8();
+    let (w, h) = rgba_img.dimensions();
+    let pad_x = ((w as f32) * 0.19).round() as u32;
+    let pad_y = ((h as f32) * 0.19).round() as u32;
+    let cw = w.saturating_sub(pad_x * 2).max(1);
+    let ch = h.saturating_sub(pad_y * 2).max(1);
+    let cropped = image::imageops::crop_imm(&rgba_img, pad_x, pad_y, cw, ch).to_image();
+    let mut resized = image::imageops::resize(&cropped, size, size, FilterType::Lanczos3);
+
+    // Apply smooth anti-aliased rounded squircle alpha mask for transparent taskbar/tray edges.
+    let half = size as f32 * 0.5;
+    let radius = size as f32 * 0.24;
+    let hx = half - 0.5;
+    for y in 0..size {
+        for x in 0..size {
+            let px = x as f32 + 0.5 - half;
+            let py = y as f32 + 0.5 - half;
+            let dist = sd_rounded_rect(px, py, hx, hx, radius);
+            let cov = (0.5 - dist).clamp(0.0, 1.0);
+            let p = resized.get_pixel_mut(x, y);
+            p[3] = ((p[3] as f32) * cov).round().clamp(0.0, 255.0) as u8;
+        }
+    }
+    Some(resized.into_raw())
 }
 
 fn sd_rounded_rect(x: f32, y: f32, hx: f32, hy: f32, r: f32) -> f32 {

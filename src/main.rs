@@ -24,10 +24,10 @@ use tao::platform::windows::{WindowBuilderExtWindows, WindowExtWindows};
 use tao::window::{Icon as WinIcon, Window, WindowBuilder};
 use wry::{WebView, WebViewBuilder};
 
-const STUDIO_W: f64 = 1220.0;
-const STUDIO_H: f64 = 780.0;
-const STUDIO_MIN_W: f64 = 940.0;
-const STUDIO_MIN_H: f64 = 600.0;
+const STUDIO_W: f64 = 980.0;
+const STUDIO_H: f64 = 608.0;
+const STUDIO_MIN_W: f64 = 820.0;
+const STUDIO_MIN_H: f64 = 520.0;
 const POPUP_W: f64 = 740.0;
 const POPUP_H: f64 = 472.0;
 const TOAST_W: f64 = 332.0;
@@ -146,6 +146,30 @@ fn clamp_work_area(win: &Window, hint_x: i32, hint_y: i32) -> (i32, i32, i32, i3
     (0, 0, 1920, 1032, 1.0)
 }
 
+#[cfg(windows)]
+unsafe fn strip_caption_chrome_styles(hwnd: windows::Win32::Foundation::HWND) {
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GWL_STYLE, GetWindowLongW, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+        SWP_NOZORDER, SetWindowLongW, SetWindowPos, WS_CAPTION, WS_SYSMENU,
+    };
+    unsafe {
+        let cur = GetWindowLongW(hwnd, GWL_STYLE) as u32;
+        let next = cur & !(WS_CAPTION.0 | WS_SYSMENU.0);
+        if next != cur {
+            let _ = SetWindowLongW(hwnd, GWL_STYLE, next as i32);
+            let _ = SetWindowPos(
+                hwnd,
+                None,
+                0,
+                0,
+                0,
+                0,
+                SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
+            );
+        }
+    }
+}
+
 fn apply_window_material(hwnd_raw: isize, cfg: &AppConfig) {
     #[cfg(windows)]
     {
@@ -181,6 +205,7 @@ fn apply_window_material(hwnd_raw: isize, cfg: &AppConfig) {
             }
         };
         unsafe {
+            strip_caption_chrome_styles(hwnd);
             let _ = DwmExtendFrameIntoClientArea(hwnd, &margins);
             let _ = DwmSetWindowAttribute(
                 hwnd,
@@ -195,14 +220,13 @@ fn apply_window_material(hwnd_raw: isize, cfg: &AppConfig) {
                 (&corner as *const DWM_WINDOW_CORNER_PREFERENCE).cast(),
                 size_of::<DWM_WINDOW_CORNER_PREFERENCE>() as u32,
             );
-            let backdrop = if !is_transparent
-                || cfg.backdrop_material.eq_ignore_ascii_case("solid")
+            let backdrop = if !is_transparent || cfg.backdrop_material.eq_ignore_ascii_case("solid")
             {
                 DWMSBT_NONE
             } else {
                 match cfg.backdrop_material.as_str() {
-                    "mica_alt" | "micaalt" => DWMSBT_TABBEDWINDOW,
                     "mica" => DWMSBT_MAINWINDOW,
+                    "mica_alt" | "micaalt" => DWMSBT_TABBEDWINDOW,
                     _ => DWMSBT_TRANSIENTWINDOW,
                 }
             };
@@ -217,6 +241,21 @@ fn apply_window_material(hwnd_raw: isize, cfg: &AppConfig) {
     #[cfg(not(windows))]
     {
         let _ = (hwnd_raw, cfg);
+    }
+}
+
+fn refresh_window_chrome_and_material(app: &SharedApp, hwnd_raw: isize) {
+    if let Ok(cfg) = app.config.lock() {
+        apply_window_material(hwnd_raw, &cfg);
+    } else {
+        #[cfg(windows)]
+        if hwnd_raw != 0 {
+            unsafe {
+                strip_caption_chrome_styles(windows::Win32::Foundation::HWND(
+                    hwnd_raw as *mut core::ffi::c_void,
+                ));
+            }
+        }
     }
 }
 
@@ -305,6 +344,7 @@ fn position_toast(
 }
 
 fn show_toast(
+    app: &SharedApp,
     toast: &Window,
     popup: &Window,
     popup_w_logical: f64,
@@ -315,8 +355,10 @@ fn show_toast(
     toast_hovered: bool,
 ) {
     position_toast(toast, popup, popup_w_logical, popup_h_logical);
+    refresh_window_chrome_and_material(app, toast.hwnd());
     toast.set_visible(true);
     toast.set_always_on_top(true);
+    refresh_window_chrome_and_material(app, toast.hwnd());
     // Deliberately never call set_focus() on toast so typing & active windows stay undisturbed.
     if duration_ms > 0 {
         let dur = Duration::from_millis(duration_ms + 320);
@@ -358,14 +400,14 @@ fn open_popup_picker(
 ) {
     app.capture_target_context();
     position_popup(app, popup, popup_cur_w, popup_cur_h);
-    if let Ok(cfg) = app.config.lock() {
-        apply_window_material(popup.hwnd(), &cfg);
-    }
+    refresh_window_chrome_and_material(app, popup.hwnd());
     app.popup_open_seq.fetch_add(1, Ordering::SeqCst);
     *popup_was_focused = false;
     popup.set_visible(true);
     popup.set_minimized(false);
+    let _ = popup.set_skip_taskbar(false);
     popup.set_always_on_top(true);
+    refresh_window_chrome_and_material(app, popup.hwnd());
     popup.set_focus();
     let _ = popup_webview.evaluate_script("if(window.onPickerOpened)window.onPickerOpened();");
     *popup_shown_at = Some(Instant::now());
@@ -384,14 +426,18 @@ fn hide_popup(
 }
 
 fn show_studio(
+    app: &SharedApp,
     studio: &Window,
     popup: &Window,
     popup_hidden_at: &mut Option<Instant>,
     popup_was_focused: &mut bool,
 ) {
     hide_popup(popup, popup_hidden_at, popup_was_focused);
+    refresh_window_chrome_and_material(app, studio.hwnd());
     studio.set_visible(true);
     studio.set_minimized(false);
+    let _ = studio.set_skip_taskbar(false);
+    refresh_window_chrome_and_material(app, studio.hwnd());
     studio.set_focus();
 }
 
@@ -439,26 +485,44 @@ fn main() {
 
     let (rgba, iw, ih) = build_app_icon_rgba(64);
     let studio_icon = WinIcon::from_rgba(rgba.clone(), iw, ih).ok();
+    let studio_taskbar_icon = WinIcon::from_rgba(rgba.clone(), iw, ih).ok();
     let popup_icon = WinIcon::from_rgba(rgba.clone(), iw, ih).ok();
+    let popup_taskbar_icon = WinIcon::from_rgba(rgba.clone(), iw, ih).ok();
     let toast_icon = WinIcon::from_rgba(rgba, iw, ih).ok();
 
     let studio = WindowBuilder::new()
         .with_title("Rusty Clips")
         .with_window_icon(studio_icon)
+        .with_taskbar_icon(studio_taskbar_icon)
+        .with_skip_taskbar(false)
         .with_decorations(false)
         .with_transparent(true)
+        .with_no_redirection_bitmap(true)
         .with_visible(!start_in_tray && !start_popup)
         .with_inner_size(LogicalSize::new(STUDIO_W, STUDIO_H))
         .with_min_inner_size(LogicalSize::new(STUDIO_MIN_W, STUDIO_MIN_H))
         .build(&event_loop)
         .expect("build studio window");
+    {
+        let (wl, wt, wr, wb, scale) = clamp_work_area(&studio, 0, 0);
+        let sw = (STUDIO_W * scale).round() as i32;
+        let sh = (STUDIO_H * scale).round() as i32;
+        let sx = wl + ((wr - wl - sw) / 2).max(0);
+        let sy = wt + ((wb - wt - sh) / 2).max(0);
+        studio.set_outer_position(PhysicalPosition::new(sx, sy));
+    }
 
     let popup = WindowBuilder::new()
         .with_title("Rusty Clips Quick Picker")
         .with_window_icon(popup_icon)
+        .with_taskbar_icon(popup_taskbar_icon)
         .with_decorations(false)
         .with_transparent(true)
+        .with_no_redirection_bitmap(true)
         .with_resizable(false)
+        .with_minimizable(false)
+        .with_maximizable(false)
+        .with_closable(false)
         .with_always_on_top(true)
         .with_skip_taskbar(false)
         .with_visible(false)
@@ -472,6 +536,11 @@ fn main() {
         .with_window_icon(toast_icon)
         .with_decorations(false)
         .with_transparent(true)
+        .with_no_redirection_bitmap(true)
+        .with_resizable(false)
+        .with_minimizable(false)
+        .with_maximizable(false)
+        .with_closable(false)
         .with_always_on_top(true)
         .with_skip_taskbar(true)
         .with_visible(false)
@@ -531,6 +600,9 @@ fn main() {
 
         match event {
             Event::NewEvents(StartCause::Init) => {
+                refresh_window_chrome_and_material(&app, studio.hwnd());
+                refresh_window_chrome_and_material(&app, popup.hwnd());
+                refresh_window_chrome_and_material(&app, toast.hwnd());
                 match AppTray::new() {
                     Ok(t) => {
                         log_line("System Tray initialized OK.");
@@ -580,10 +652,8 @@ fn main() {
             }
             Event::UserEvent(action) => match action {
                 WinAction::Show => {
-                    if let Ok(cfg) = app.config.lock() {
-                        apply_window_material(studio.hwnd(), &cfg);
-                    }
                     show_studio(
+                        &app,
                         &studio,
                         &popup,
                         &mut popup_hidden_at,
@@ -598,6 +668,7 @@ fn main() {
                 }
                 WinAction::ToggleMaximize => {
                     studio.set_maximized(!studio.is_maximized());
+                    refresh_window_chrome_and_material(&app, studio.hwnd());
                 }
                 WinAction::Drag => {
                     let _ = studio.drag_window();
@@ -644,6 +715,7 @@ fn main() {
                             (h * scale).round() as u32,
                         ));
                         position_popup(&app, &popup, popup_cur_w, h);
+                        refresh_window_chrome_and_material(&app, popup.hwnd());
                     }
                 }
                 WinAction::SetPopupSize(w, h) => {
@@ -660,10 +732,12 @@ fn main() {
                             (h * scale).round() as u32,
                         ));
                         position_popup(&app, &popup, w, h);
+                        refresh_window_chrome_and_material(&app, popup.hwnd());
                     }
                 }
                 WinAction::ShowToast(dur_ms) => {
                     show_toast(
+                        &app,
                         &toast,
                         &popup,
                         popup_cur_w,
@@ -805,6 +879,7 @@ fn main() {
                     );
                 } else if ev.id == t.show_id {
                     show_studio(
+                        &app,
                         &studio,
                         &popup,
                         &mut popup_hidden_at,

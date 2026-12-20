@@ -66,8 +66,6 @@
     height: 100%; display: flex; flex-direction: column;
     border-radius: 14px; overflow: hidden;
     border: 1px solid var(--border);
-    backdrop-filter: blur(14px) saturate(1.18);
-    -webkit-backdrop-filter: blur(14px) saturate(1.18);
     background:
       radial-gradient(ellipse 360px 90px at 14% 0%, var(--accent-soft), transparent 72%),
       var(--bg);
@@ -84,9 +82,9 @@
   }
   .brand { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
   .brand-mark {
-    width: 21px; height: 21px; border-radius: 6px; flex-shrink: 0;
-    background: linear-gradient(180deg, var(--accent-hi) 0%, var(--accent) 100%);
-    color: var(--accent-fg); display: grid; place-items: center;
+    width: 24px; height: 24px; border-radius: 7px; flex-shrink: 0;
+    background: var(--accent-soft); border: 1px solid var(--accent-border);
+    display: grid; place-items: center;
     box-shadow: 0 2px 10px var(--accent-soft);
   }
   .brand-name { font-size: 13px; font-weight: 700; letter-spacing: -0.02em; color: var(--text); }
@@ -508,7 +506,16 @@
   <header class="head">
     <div class="brand">
       <div class="brand-mark" aria-hidden="true">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+        <svg width="19" height="19" viewBox="0 0 48 48" fill="none">
+          <rect x="4" y="5" width="34" height="36" rx="11" fill="#181A20" stroke="var(--accent)" stroke-width="2.4"/>
+          <rect x="8" y="9" width="26" height="28" rx="8" fill="#0F1115"/>
+          <path d="M13 22c1.6-3.2 4.8-3.2 6.4 0M22.6 22c1.6-3.2 4.8-3.2 6.4 0" stroke="var(--accent-hi)" stroke-width="3" stroke-linecap="round"/>
+          <path d="M17.5 27.5c2.1 2.2 5 2.2 7.1 0" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round"/>
+          <g transform="rotate(-8 37 28)">
+            <rect x="30" y="18" width="13" height="19" rx="3" fill="#14161B" stroke="var(--accent)" stroke-width="2"/>
+            <rect x="33.5" y="16" width="6" height="3.5" rx="1.2" fill="var(--accent-hi)"/>
+          </g>
+        </svg>
       </div>
       <span class="brand-name">Clipboard</span>
       <span class="status-chip paused hidden" id="pausedChip">PAUSED</span>
@@ -764,13 +771,14 @@ function applyThemeFromState(s) {
     st.setProperty('--code-bg', '#0a0b0f');
     st.setProperty('--card-hover', hexAlpha(shadeHex(preset.card, 0.06), 1));
   } else {
-    st.setProperty('--bg', hexAlpha(preset.win, raw));
-    st.setProperty('--head-bg', hexAlpha(preset.panel, Math.min(0.45, raw * 0.35)));
+    const aBg = (raw * 0.58).toFixed(2);
+    st.setProperty('--bg', hexAlpha(preset.win, aBg));
+    st.setProperty('--head-bg', hexAlpha(preset.panel, Math.min(0.45, raw * 0.34).toFixed(2)));
     st.setProperty('--panel-left', 'transparent');
-    st.setProperty('--panel-right', hexAlpha(preset.panel, 0.14));
-    st.setProperty('--surface', hexAlpha(preset.card, Math.min(0.76, raw * 0.58 + 0.12)));
-    st.setProperty('--code-bg', hexAlpha(preset.panel, Math.min(0.68, raw * 0.50 + 0.10)));
-    st.setProperty('--card-hover', hexAlpha(shadeHex(preset.card, 0.07), Math.min(0.84, raw * 0.65 + 0.15)));
+    st.setProperty('--panel-right', hexAlpha(preset.panel, '0.08'));
+    st.setProperty('--surface', hexAlpha(preset.card, Math.min(0.62, raw * 0.46 + 0.08).toFixed(2)));
+    st.setProperty('--code-bg', hexAlpha(preset.panel, Math.min(0.56, raw * 0.40 + 0.08).toFixed(2)));
+    st.setProperty('--card-hover', hexAlpha(shadeHex(preset.card, 0.07), Math.min(0.72, raw * 0.54 + 0.12).toFixed(2)));
   }
   st.setProperty('--text', preset.text);
   st.setProperty('--muted', preset.muted);
